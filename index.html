@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XRD &amp; AFM 数据分析 · 在线</title>
-<meta name="description" content="浏览器本地解析 XRD（.xrdml/.txt/.xy）与 AFM（.ibw）数据：摇摆曲线 FWHM 拟合、2θ 峰位标注、表面粗糙度、晶粒分割与颗粒统计，输出图表与 Word 报告，文件不上传。">
+<title>XRD / AFM / d33 分析 · 在线</title>
+<meta name="description" content="浏览器本地解析 XRD（.xrdml/.txt/.xy）与 AFM（.ibw）数据：摇摆曲线 FWHM 拟合、2θ 峰位标注、表面粗糙度、晶粒分割与颗粒统计，输出图表与 Word 报告；内置 AlScN 叠层 d33 计算器（串联加权模型）。文件不上传。">
 <style>
 :root{
   --bg:#faf8f5; --ink:#1c1917; --sub:#6b645c; --line:#e6e0d7; --card:#fff;
@@ -182,6 +182,74 @@ footer .dot{opacity:.5}
   .figs{grid-template-columns:1fr}
 }
 
+#pane-d33{
+    --ink:#1c1917; --sub:#6b645c; --line:#e6e0d7; --line2:#cfc4b3;
+    --bg:transparent; --card:#ffffff; --accent:#8a6a45; --accent2:#b86b2e;
+    --warn:#8a4b12; --warnbg:#fffaeb; --ok:#05603a; --okbg:#ecfdf3;
+    --mono:'Consolas','SF Mono',Menlo,monospace;
+  }#pane-d33,#pane-d33 *{box-sizing:border-box;margin:0;padding:0}#pane-d33{
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    color:var(--ink); line-height:1.65; font-size:13.5px;
+    -webkit-font-smoothing:antialiased;
+  }#pane-d33 .app{max-width:1020px;margin:0 auto}#pane-d33 header{margin-bottom:20px}#pane-d33 h1{font-size:20px;font-weight:600;letter-spacing:.2px}#pane-d33 .sub{font-size:13px;color:var(--sub);margin-top:6px}#pane-d33 .sub code{font-family:var(--mono);background:#f3ece2;padding:1px 5px;border-radius:4px;font-size:12px}#pane-d33 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px}#pane-d33 .panel-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 16px;border-bottom:1px solid var(--line);
+  }#pane-d33 .panel-head h2{font-size:14px;font-weight:600}#pane-d33 .panel-head .hint{font-size:12px;color:var(--sub)}#pane-d33 .layers{padding:14px 16px;display:flex;flex-direction:column;gap:12px}#pane-d33 .layer{border:1px solid var(--line);border-radius:10px;background:#fdfcfa;overflow:hidden}#pane-d33 .layer.is-x{border-color:#f5c26b;background:#fffdf7}#pane-d33 .layer-head{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 12px;border-bottom:1px solid var(--line);background:#f6f1e9;
+  }#pane-d33 .layer.is-x .layer-head{background:#fff8e8}#pane-d33 .idx{font-size:12px;font-weight:600;color:var(--sub);min-width:88px}#pane-d33 select,#pane-d33 input[type=text],#pane-d33 input[type=number]{
+    font-family:inherit;font-size:13px;color:var(--ink);
+    border:1px solid var(--line2);border-radius:6px;padding:5px 8px;background:#fff;
+    outline:none;transition:border-color .15s;
+  }#pane-d33 select:focus,#pane-d33 input[type=text]:focus,#pane-d33 input[type=number]:focus{border-color:var(--accent2)}#pane-d33 select{min-width:126px;cursor:pointer}#pane-d33 input[type=number]{width:84px;text-align:right;font-family:var(--mono)}#pane-d33 .btn{
+    font-family:inherit;font-size:12.5px;cursor:pointer;border-radius:6px;
+    padding:5px 11px;border:1px solid var(--line2);background:#fff;color:var(--ink);
+    transition:all .15s;
+  }#pane-d33 .btn:hover{border-color:var(--accent2);color:var(--accent)}#pane-d33 .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}#pane-d33 .btn.primary:hover{background:var(--accent2)}#pane-d33 .btn.xon{background:#fff1d6;border-color:#e9a23b;color:#8a4b00;font-weight:600}#pane-d33 .btn.ghost{color:var(--sub)}#pane-d33 .btn.ghost:hover{color:#b42318;border-color:#f0b4ae}#pane-d33 .spacer{flex:1}#pane-d33 .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 18px;padding:12px}#pane-d33 .field{display:flex;flex-direction:column;gap:5px}#pane-d33 .field label{font-size:11.5px;color:var(--sub);display:flex;justify-content:space-between;align-items:baseline}#pane-d33 .field label b{font-weight:600;color:var(--ink);font-size:11.5px}#pane-d33 .field .row{display:flex;align-items:center;gap:9px}#pane-d33 input[type=range]{
+    -webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:2px;
+    background:linear-gradient(90deg,var(--accent2) 0%,var(--accent2) var(--p,50%),#e6e0d7 var(--p,50%),#e6e0d7 100%);
+    outline:none;cursor:pointer;
+  }#pane-d33 input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:#fff;border:2px solid var(--accent2);cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.15);
+  }#pane-d33 input[type=range]::-moz-range-thumb{
+    width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--accent2);cursor:grab;
+  }#pane-d33 .xmark{font-family:var(--mono);font-size:13px;color:#8a4b00;font-weight:600;padding:5px 8px;
+    border:1px dashed #e9a23b;border-radius:6px;background:#fff8e8;width:84px;text-align:right}#pane-d33 .result{padding:16px}#pane-d33 .verdict{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}#pane-d33 .big{font-family:var(--mono);font-size:34px;font-weight:600;letter-spacing:-.5px;line-height:1.1}#pane-d33 .big span{font-size:14px;font-weight:400;color:var(--sub);margin-left:6px}#pane-d33 .tag{font-size:11.5px;padding:3px 9px;border-radius:99px;font-weight:600}#pane-d33 .tag.solve{background:#fff1d6;color:#8a4b00;border:1px solid #f5c26b}#pane-d33 .tag.calc{background:#f5efe4;color:var(--accent);border:1px solid #ddcdb5}#pane-d33 .tag.err{background:#fef3f2;color:#b42318;border:1px solid #f5c0bb}#pane-d33 table{width:100%;border-collapse:collapse;font-size:12.5px}#pane-d33 thead th{
+    text-align:right;font-weight:600;color:var(--sub);font-size:11.5px;
+    padding:7px 8px;border-bottom:1px solid var(--line2);white-space:nowrap;
+  }#pane-d33 thead th:first-child{text-align:left}#pane-d33 tbody td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);font-size:12.5px}#pane-d33 tbody td:first-child{text-align:left;font-family:inherit}#pane-d33 tbody tr.xrow{background:#fffcf4}#pane-d33 tfoot td{padding:8px;text-align:right;font-family:var(--mono);font-size:12.5px;font-weight:600;border-top:1px solid var(--line2)}#pane-d33 tfoot td:first-child{text-align:left;font-family:inherit}#pane-d33 .bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent2);vertical-align:middle;margin-right:6px}#pane-d33 .xrow .bar{background:#e9a23b}#pane-d33 .formula{
+    margin-top:14px;padding:12px 14px;background:#f6f1e9;border:1px solid var(--line);
+    border-radius:8px;font-family:var(--mono);font-size:12.5px;color:#3f3a34;white-space:pre-wrap;line-height:1.9;
+  }#pane-d33 .formula b{color:var(--accent);font-weight:600}#pane-d33 .foot{font-size:12px;color:var(--sub);margin-top:12px}#pane-d33 .foot b{color:var(--ink)}#pane-d33 .errbox{margin-top:12px;padding:10px 14px;background:#fef3f2;border:1px solid #f5c0bb;
+    border-radius:8px;font-size:12.5px;color:#b42318}@media(max-width:760px){#pane-d33 .fields{grid-template-columns:1fr}#pane-d33 .idx{min-width:auto}#pane-d33 .big{font-size:28px}
+  }
+
+/* ==================== AlScN 叠层 d33 计算器（第三标签页 · 作用域隔离） ==================== */
+/* 复位 index 全局的 header / h2 / h3 / .about 规则，避免串到本页 */
+#pane-d33 header{border:none;padding:0;margin:0 0 18px}
+#pane-d33 h2{margin:0;padding:0;border:none;font-size:14px}
+#pane-d33 h3{font-size:13.5px;margin:0 0 4px}
+#pane-d33 .app{max-width:100%;margin:0}
+#pane-d33 .d33title{font-size:19px;font-weight:600;letter-spacing:.2px;margin:0 0 6px}
+#pane-d33 .panel{box-shadow:0 1px 2px rgba(28,25,23,.04)}
+#pane-d33 .about{margin-top:34px;border-top:1px solid var(--line);padding-top:8px}
+#pane-d33 .about h2{margin:30px 0 12px;padding-left:11px;border-left:4px solid var(--accent);font-size:17px}
+#pane-d33 .about h2:first-child{margin-top:16px}
+#pane-d33 .about code{background:#f3ece2;padding:1px 5px;border-radius:3px;font-size:.92em}
+/* 本页内部有 * { margin:0; padding:0 } 复位，需要把 index 说明区的间距补回来 */
+#pane-d33 .about .grid3 div{background:var(--card);padding:14px 16px}
+#pane-d33 .about .grid3 p{margin:0;font-size:13px;color:#4a443d}
+#pane-d33 .about .notes{padding-left:22px;font-size:13px;color:#4a443d}
+#pane-d33 .about .notes li{margin-bottom:5px}
+/* 计算结果面板右上角的操作按钮 */
+#pane-d33 .head-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#pane-d33 .head-act .hint{margin-right:2px}
+#pane-d33 .btn.act{padding:4px 11px;font-size:12px;color:var(--accent);border-color:var(--line2);background:#fff}
+#pane-d33 .btn.act:hover{background:#f6f1e9;border-color:var(--accent2);color:var(--accent2)}
+#pane-d33 .btn.act:disabled{opacity:.45;cursor:default;background:#fff;color:var(--sub);border-color:var(--line)}
+#pane-d33 .btn.act:disabled:hover{background:#fff;border-color:var(--line)}
+#pane-d33 .btn.act.done{background:#fff1d6;border-color:#e9a23b;color:#8a4b00;font-weight:600}
 </style>
 </head>
 <body>
@@ -190,10 +258,11 @@ footer .dot{opacity:.5}
 <header>
   <h1>XRD &amp; AFM 数据分析</h1>
   <p class="lede">拖入测试数据，浏览器本地完成解析、计算、出图与报告。<b>文件不会上传到任何服务器。</b>
-    XRD 支持 <code>.xrdml</code>／<code>.txt</code>／<code>.xy</code>，AFM 支持 Asylum MFP-3D 的 <code>.ibw</code>。</p>
+    XRD 支持 <code>.xrdml</code>／<code>.txt</code>／<code>.xy</code>，AFM 支持 Asylum MFP-3D 的 <code>.ibw</code>；另含 AlScN 叠层 <code>d33</code> 计算器。</p>
   <nav class="tabs">
     <button class="tab active" data-pane="xrd">XRD 摇摆曲线</button>
     <button class="tab" data-pane="afm">AFM 表面形貌</button>
+    <button class="tab" data-pane="d33">AlScN 叠层 d33</button>
   </nav>
 </header>
 
@@ -343,10 +412,74 @@ footer .dot{opacity:.5}
 
 </div>
 
+<!-- ==================== AlScN 叠层 d33 计算器 ==================== -->
+<div id="pane-d33" class="pane hidden">
+<div class="app">
+  <header>
+    <h2 class="d33title">AlScN 叠层 d33 计算器</h2>
+    <p class="sub">串联模型：<code>d_eff = Σ(wᵢ · dᵢ)</code>，权重 <code>wᵢ = (tᵢ/εᵢ) / Σ(tⱼ/εⱼ)</code>，即各层的电压份额，之和恒为 100%。</p>
+  </header>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head">
+      <h2>叠层结构</h2>
+      <span class="hint">从底层往上排列</span>
+    </div>
+    <div class="layers" id="layerList"></div>
+    <div style="padding:0 16px 14px">
+      <button class="btn" id="addLayer">＋ 添加一层</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>计算结果</h2>
+      <div class="head-act">
+        <span class="hint" id="modeHint"></span>
+        <button class="btn act" id="csvBtn" type="button" title="把摘要与层表明细导出为 CSV（Excel 可直接打开，含 BOM 不乱码）">导出 CSV</button>
+        <button class="btn act" id="copyBtn" type="button" title="复制公式区的文字，可直接贴邮件或周报">复制公式</button>
+      </div>
+    </div>
+    <div class="result" id="result"></div>
+  </div>
+</div>
+
+  <section class="about">
+    <h2>它做什么</h2>
+    <div class="grid3">
+      <div>
+        <h3>串联加权</h3>
+        <p>各层按电压份额加权求整体：<code>d_eff = Σ wᵢ·dᵢ</code>。权重由膜厚与介电常数决定，
+          等价于每层实际承担的那部分电压。</p>
+      </div>
+      <div>
+        <h3>权重分配</h3>
+        <p><code>wᵢ = (tᵢ/εᵢ) / Σ(tⱼ/εⱼ)</code>，合计恒为 100%。ε 大、膜薄的一层电压份额小，
+          对整体 d33 的拉动也小。</p>
+      </div>
+      <div>
+        <h3>反解未知层</h3>
+        <p>把某一层标为 <code>x</code> 并填入实测整体 d33，即按
+          <code>x = (d_实测 − Σwᵢdᵢ)/w_x</code> 反推该层 d33。全表只能有一层设为 x。</p>
+      </div>
+    </div>
+    <h2>口径说明</h2>
+    <ul class="notes">
+      <li>默认材料参数：CVD AlN <code>d33 = 5 pm/V</code>、<code>ε = 9</code>；AlSc20N −12 / 12；
+        AlSc30N −16 / 14；AlSc40N −20 / 16。选「自定义」可自行填名称与数值。</li>
+      <li>等效介电常数 <code>ε_eff = T / Σ(tᵢ/εᵢ)</code>，T 为总膜厚，与串联电容模型一致。</li>
+      <li>叠层顺序按「从底层往上」填写；串联模型对顺序不敏感，上下互换结果不变。</li>
+      <li>全部在浏览器本地计算，不联网、不上传任何数值。</li>
+    </ul>
+  </section>
+</div>
+
 <footer>
   <span>纯前端实现 · 无后端 · 无追踪</span>
   <span class="dot">·</span>
   <span>XRD：XRDML 2.0–2.2 / 两列文本；AFM：Asylum MFP-3D 的 .ibw（ARDF v2）</span>
+  <span class="dot">·</span>
+  <span>d33：叠层串联加权模型</span>
 </footer>
 
 </div>
@@ -24528,6 +24661,447 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+</script>
+
+<script>
+/* AlScN 叠层 d33 计算器 —— 包进 IIFE，避免与 XRD / AFM 的全局名（$、render、layers 等）冲突 */
+(function(){
+const MATS = {
+  aln:  {name:'CVD AlN',   d33:5,   eps:9},
+  s20:  {name:'AlSc20N',   d33:-12, eps:12},
+  s30:  {name:'AlSc30N',   d33:-16, eps:14},
+  s40:  {name:'AlSc40N',   d33:-20, eps:16},
+  other:{name:'自定义',     d33:0,   eps:10}
+};
+const RANGE = {
+  d33: {min:-40, max:40, step:0.5},
+  eps: {min:1,   max:40, step:0.5},
+  t:   {min:0,   max:600, step:5}
+};
+
+let layers = [
+  {mat:'aln', name:'CVD AlN', d33:5,   eps:9,  t:80,  isX:false},
+  {mat:'s40', name:'AlSc40N', d33:-20, eps:16, t:180, isX:false}
+];
+let measured = null;
+let measuredRaw = '';
+let snapshot = null;   // 最近一次成功计算的结果快照，供导出 / 复制使用
+
+const $ = id => document.getElementById(id);
+const clamp = (v,r) => Math.min(r.max, Math.max(r.min, v));
+const fmt = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+const layerName = l => (l.mat === 'aln' ? 'CVD AlN' : (l.name || MATS[l.mat].name));
+
+function anyX(){ return layers.some(l => l.isX); }
+
+/* 重绘结果区时保留输入框焦点与光标位置，否则每敲一个字符都会丢焦点 */
+function setResultHTML(html){
+  const ae = document.activeElement;
+  const wasMeas = ae && ae.id === 'measInput';
+  const pos = wasMeas ? ae.selectionStart : null;
+  $('result').innerHTML = html;
+  if (wasMeas){
+    const ni = $('measInput');
+    if (ni){ ni.focus(); try { ni.setSelectionRange(pos, pos); } catch(e){} }
+  }
+}
+
+function paintRange(el, val, r){
+  const p = ((clamp(val,r) - r.min) / (r.max - r.min)) * 100;
+  el.style.setProperty('--p', p + '%');
+}
+
+function buildLayerCard(layer, i){
+  const wrap = document.createElement('div');
+  wrap.className = 'layer' + (layer.isX ? ' is-x' : '');
+
+  const head = document.createElement('div');
+  head.className = 'layer-head';
+
+  const idx = document.createElement('span');
+  idx.className = 'idx';
+  idx.textContent = i === 0 ? '第 1 层（底层）' : '第 ' + (i+1) + ' 层';
+  head.appendChild(idx);
+
+  const sel = document.createElement('select');
+  Object.keys(MATS).forEach(k => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = MATS[k].name;
+    if (layer.mat === k) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change', e => {
+    const k = e.target.value;
+    layer.mat = k;
+    if (k !== 'other'){
+      layer.name = MATS[k].name;
+      layer.d33 = MATS[k].d33;
+      layer.eps = MATS[k].eps;
+    } else {
+      layer.name = (layer.name === '自定义') ? '' : layer.name;
+    }
+    render();
+  });
+  head.appendChild(sel);
+
+  if (layer.mat === 'other'){
+    const nm = document.createElement('input');
+    nm.type = 'text'; nm.placeholder = '材料名'; nm.value = layer.name || '';
+    nm.style.minWidth = '120px';
+    nm.addEventListener('input', e => { layer.name = e.target.value; recompute(); });
+    head.appendChild(nm);
+  }
+
+  const sp = document.createElement('span'); sp.className = 'spacer'; head.appendChild(sp);
+
+  const xb = document.createElement('button');
+  xb.className = 'btn' + (layer.isX ? ' xon' : '');
+  xb.textContent = layer.isX ? 'd33 = x ✓' : 'd33 设为 x';
+  xb.title = '全表只能有一层设为 x';
+  xb.addEventListener('click', () => {
+    if (layer.isX){ layer.isX = false; }
+    else { layers.forEach(l => l.isX = false); layer.isX = true; }
+    render();
+  });
+  head.appendChild(xb);
+
+  if (layers.length > 1){
+    const del = document.createElement('button');
+    del.className = 'btn ghost'; del.textContent = '删除';
+    del.addEventListener('click', () => {
+      layers.splice(i,1);
+      render();
+    });
+    head.appendChild(del);
+  }
+
+  wrap.appendChild(head);
+
+  const fields = document.createElement('div');
+  fields.className = 'fields';
+
+  const makeField = (label, unit, key, isInt) => {
+    const box = document.createElement('div');
+    box.className = 'field';
+    const lb = document.createElement('label');
+    lb.innerHTML = '<span>' + label + '</span><b>' + unit + '</b>';
+    box.appendChild(lb);
+
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    if (key === 'd33' && layer.isX){
+      const mark = document.createElement('div');
+      mark.className = 'xmark';
+      mark.textContent = 'x（待求）';
+      row.appendChild(mark);
+      const ph = document.createElement('span');
+      ph.style.cssText = 'font-size:12px;color:#8a4b00';
+      ph.textContent = '由实测反解';
+      row.appendChild(ph);
+    } else {
+      const r = RANGE[key];
+      const num = document.createElement('input');
+      num.type = 'number'; num.value = layer[key];
+      num.step = isInt ? 1 : 0.1;
+      const sl = document.createElement('input');
+      sl.type = 'range'; sl.min = r.min; sl.max = r.max; sl.step = r.step;
+      sl.value = clamp(layer[key], r);
+      paintRange(sl, layer[key], r);
+
+      num.addEventListener('input', e => {
+        const v = parseFloat(e.target.value);
+        if (isNaN(v)) return;
+        layer[key] = v;
+        sl.value = clamp(v, r);
+        paintRange(sl, v, r);
+        recompute();
+      });
+      sl.addEventListener('input', e => {
+        const v = parseFloat(e.target.value);
+        layer[key] = v;
+        num.value = v;
+        paintRange(sl, v, r);
+        recompute();
+      });
+      num.addEventListener('blur', e => {
+        const v = parseFloat(e.target.value);
+        if (isNaN(v)) { num.value = layer[key]; }
+      });
+      row.appendChild(num);
+      row.appendChild(sl);
+    }
+    box.appendChild(row);
+    return box;
+  };
+
+  fields.appendChild(makeField('d33', 'pm/V', 'd33', false));
+  fields.appendChild(makeField('相对介电常数 ε', '—', 'eps', false));
+  fields.appendChild(makeField('膜厚 t', 'nm', 't', true));
+
+  wrap.appendChild(fields);
+  return wrap;
+}
+
+function render(){
+  const list = $('layerList');
+  list.innerHTML = '';
+  layers.forEach((l,i) => list.appendChild(buildLayerCard(l,i)));
+  $('addLayer').style.display = 'inline-block';
+  recompute();
+}
+
+function recompute(){
+  const res = $('result');
+  const hint = $('modeHint');
+  const xLayer = layers.find(l => l.isX);
+
+  const T = layers.reduce((s,l) => s + (+l.t || 0), 0);
+  const S = layers.reduce((s,l) => s + (+l.t || 0) / (+l.eps || 0), 0);
+
+  let err = '';
+  if (T <= 0) err = '总膜厚必须大于 0。';
+  else if (S <= 0) err = '各层介电常数必须大于 0。';
+  else if (xLayer && (+xLayer.t <= 0)) err = '设为 x 的那层膜厚不能为 0（否则无法反解）。';
+
+  const w = layers.map(l => ((+l.t || 0) / (+l.eps || 0)) / (S || 1));
+  const epsEff = S > 0 ? T / S : 0;
+  const dEff = layers.reduce((s,l,i) => s + w[i] * (+l.d33 || 0), 0);
+
+  /* 纯数值快照，导出 CSV 时直接取用（x 层的 d33 记为 null） */
+  const baseRows = layers.map((l,i) => ({
+    idx: i + 1, name: layerName(l), t: (+l.t || 0), eps: (+l.eps || 0),
+    te: (+l.t || 0) / (+l.eps || 1), w: w[i],
+    d33: l.isX ? null : (+l.d33 || 0), isX: !!l.isX
+  }));
+  const wTotal = layers.reduce((s,l,i) => s + w[i], 0) * 100;
+
+  hint.textContent = xLayer ? '求解模式：反解 x 层 d33' : '计算模式：由各层 d33 推整体 d33';
+
+  if (err){
+    snapshot = null;
+    setResultHTML('<div class="verdict"><span class="tag err">无法计算</span></div><div class="errbox">' + err + '</div>');
+    updateActBtns();
+    return;
+  }
+
+  let bigHtml, tagHtml, formulaHtml = '';
+
+  if (xLayer){
+    const k = layers.indexOf(xLayer);
+    let restSum = 0;
+    layers.forEach((l,i) => { if (i !== k) restSum += w[i] * (+l.d33 || 0); });
+
+    const mv = parseFloat(measuredRaw);
+    if (isNaN(mv)){
+      bigHtml = '<div class="big" style="color:#98a2b3">—<span>pm/V</span></div>';
+      tagHtml = '<span class="tag solve">求解模式</span>';
+      formulaHtml = '<div class="formula">请输入<b>实测整体 d33</b>，即可反解第 ' + (k+1) + ' 层的 d33 = x。\n\n'
+        + 'x = ( d_实测 − Σ wᵢ·dᵢ ) / w_x\n'
+        + 'Σ wᵢ·dᵢ（其余 ' + (layers.length-1) + ' 层）= ' + fmt(restSum) + '，w_x = ' + (w[k]*100).toFixed(1) + '%\n'
+        + 'x = ( d_实测 − ' + fmt(restSum) + ' ) / ' + w[k].toFixed(4) + '</div>';
+      setResultHTML('<div class="verdict">' + bigHtml + tagHtml + '</div>'
+        + '<div class="field" style="max-width:280px;margin-bottom:14px"><label>实测整体 d33 <b>pm/V</b></label>'
+        + '<div class="row"><input type="number" id="measInput" step="0.01" value="' + (measuredRaw || '') + '" placeholder="例：−6.75"></div></div>'
+        + formulaHtml);
+      bindMeasured();
+      snapshot = { time: new Date(), pending: true,
+        mode: '求解模式（反解第 ' + (k+1) + ' 层 d33）',
+        T, S, epsEff, dEff: null, wTotal, xIdx: k, xVal: null, measured: null, rows: baseRows };
+      updateActBtns();
+      return;
+    }
+
+    const xVal = (mv - restSum) / w[k];
+    bigHtml = '<div class="big">' + fmt(xVal) + '<span>pm/V</span></div>';
+    tagHtml = '<span class="tag solve">求解模式 · 第 ' + (k+1) + ' 层</span>';
+    formulaHtml = '<div class="formula">'
+      + 'x = ( d_实测 − Σ wᵢ·dᵢ ) / w_x\n'
+      + '  = ( ' + fmt(mv) + ' − ' + fmt(restSum) + ' ) / ' + w[k].toFixed(4) + '\n'
+      + '  = <b>' + fmt(xVal) + '</b> pm/V</div>';
+    snapshot = { time: new Date(), pending: false,
+      mode: '求解模式（反解第 ' + (k+1) + ' 层 d33）',
+      T, S, epsEff, dEff: null, wTotal, xIdx: k, xVal: xVal, measured: mv, rows: baseRows };
+  } else {
+    bigHtml = '<div class="big">' + fmt(dEff) + '<span>pm/V</span></div>';
+    tagHtml = '<span class="tag calc">计算模式</span>';
+    formulaHtml = '<div class="formula">'
+      + 'd_eff = Σ wᵢ·dᵢ = ' + layers.map((l,i) => '(' + (w[i]*100).toFixed(1) + '% × ' + fmt(+l.d33) + ')').join(' + ')
+      + '\n      = <b>' + fmt(dEff) + '</b> pm/V</div>';
+    snapshot = { time: new Date(), pending: false, mode: '计算模式',
+      T, S, epsEff, dEff: dEff, wTotal, xIdx: -1, xVal: null, measured: null, rows: baseRows };
+  }
+
+  const rows = layers.map((l,i) => {
+    const nm = layerName(l);
+    const ww = w[i] * 100;
+    const contrib = l.isX ? 'x' : fmt(w[i] * (+l.d33 || 0));
+    return '<tr class="' + (l.isX ? 'xrow' : '') + '">'
+      + '<td>' + (i+1) + '. ' + nm + '</td>'
+      + '<td>' + (+l.t || 0) + '</td>'
+      + '<td>' + (l.isX ? 'x' : fmt(+l.d33)) + '</td>'
+      + '<td>' + (+l.eps || 0) + '</td>'
+      + '<td>' + ((+l.t || 0) / (+l.eps || 1)).toFixed(2) + '</td>'
+      + '<td><span class="bar" style="width:' + Math.max(2, ww*0.9) + 'px"></span>' + ww.toFixed(1) + '%</td>'
+      + '<td>' + contrib + '</td></tr>';
+  }).join('');
+
+  setResultHTML(
+    '<div class="verdict">' + bigHtml + tagHtml + '</div>'
+    + (xLayer
+        ? '<div class="field" style="max-width:280px;margin-bottom:14px"><label>实测整体 d33 <b>pm/V</b></label>'
+          + '<div class="row"><input type="number" id="measInput" step="0.01" value="' + (measuredRaw || '') + '" placeholder="例：−6.75"></div></div>'
+        : '')
+    + '<table><thead><tr><th>层</th><th>厚度 nm</th><th>d33 pm/V</th><th>ε</th><th>t/ε</th><th>电压份额</th><th>贡献</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody>'
+    + '<tfoot><tr><td>合计</td><td>' + T + '</td><td>—</td><td>—</td><td>' + S.toFixed(2) + '</td><td>' + wTotal.toFixed(1) + '%</td><td>'
+    + (xLayer ? '—' : fmt(dEff)) + '</td></tr></tfoot></table>'
+    + formulaHtml
+    + '<div class="foot">叠层等效介电常数 <b>ε_eff = T / Σ(tᵢ/εᵢ) = ' + T + ' / ' + S.toFixed(2) + ' = ' + epsEff.toFixed(2) + '</b>'
+    + '　·　权重即为各层承担的电压份额，合计恒为 100%（当前 ' + wTotal.toFixed(1) + '%）。</div>');
+
+  if (xLayer) bindMeasured();
+  updateActBtns();
+}
+
+/* ---------------- 导出 CSV / 复制公式 ---------------- */
+const pad2 = n => (n < 10 ? '0' + n : '' + n);
+function stampForFile(d){
+  return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate())
+    + '_' + pad2(d.getHours()) + pad2(d.getMinutes());
+}
+function stampForText(d){
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+    + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function csvCell(v){
+  const s = (v === null || v === undefined) ? '' : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function overallValue(sn){
+  if (sn.xIdx >= 0) return sn.xVal !== null ? fmt(sn.xVal) : '待输入实测值';
+  return fmt(sn.dEff);
+}
+
+function buildCsv(){
+  const sn = snapshot;
+  const L = [];
+  L.push(['AlScN 叠层 d33 计算']);
+  L.push(['导出时间', stampForText(sn.time)]);
+  L.push(['模式', sn.mode]);
+  L.push(['整体 d33 (pm/V)', overallValue(sn)]);
+  if (sn.xIdx >= 0) L.push(['实测整体 d33 (pm/V)', sn.measured !== null ? fmt(sn.measured) : '']);
+  L.push(['总膜厚 T (nm)', sn.T]);
+  L.push(['Σ(t/ε) (nm)', sn.S.toFixed(2)]);
+  L.push(['等效介电常数 ε_eff', sn.epsEff.toFixed(2)]);
+  L.push([]);
+  L.push(['层', '材料', '厚度 nm', 'd33 pm/V', 'ε', 't/ε', '电压份额 %', '贡献 pm/V']);
+  let contribSum = 0;
+  sn.rows.forEach(r => {
+    let dj, cj;
+    if (r.isX){
+      dj = sn.xVal !== null ? fmt(sn.xVal) : 'x（待求）';
+      cj = sn.xVal !== null ? fmt(r.w * sn.xVal) : 'x';
+    } else {
+      dj = fmt(r.d33);
+      cj = fmt(r.w * r.d33);
+    }
+    if (r.isX && sn.xVal === null){
+      // 待求时合计不计入该层
+    } else {
+      contribSum += r.isX ? r.w * sn.xVal : r.w * r.d33;
+    }
+    L.push([r.idx, r.name, r.t, dj, r.eps, r.te.toFixed(2), (r.w * 100).toFixed(1), cj]);
+  });
+  L.push(['合计', '', sn.T, '', '', sn.S.toFixed(2), sn.wTotal.toFixed(1),
+    sn.xIdx >= 0 ? (sn.xVal !== null ? fmt(contribSum) : '—') : fmt(sn.dEff)]);
+  L.push([]);
+  L.push(['说明', '串联模型：d_eff = Σ wᵢ·dᵢ，wᵢ = (tᵢ/εᵢ)/Σ(tⱼ/εⱼ)；ε_eff = T/Σ(tᵢ/εᵢ)']);
+  return '\ufeff' + L.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+function flash(btn, text){
+  if (btn._t) clearTimeout(btn._t);
+  if (!btn._orig) btn._orig = btn.textContent;
+  btn.textContent = text;
+  btn.classList.add('done');
+  btn._t = setTimeout(() => {
+    btn.textContent = btn._orig;
+    btn.classList.remove('done');
+    btn._t = null;
+  }, 1500);
+}
+
+function exportCsv(){
+  if (!snapshot) return;
+  const csv = buildCsv();
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'AlScN_d33_' + stampForFile(snapshot.time) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  flash($('csvBtn'), '已导出');
+}
+
+function copyByTextarea(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+function copyFormula(){
+  const box = document.querySelector('#pane-d33 #result .formula');
+  if (!box) return;
+  const text = box.innerText.replace(/[ \t]+\n/g, '\n').trim();
+  const done = () => flash($('copyBtn'), '已复制');
+  const fail = () => flash($('copyBtn'), '复制失败');
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(() => {
+      copyByTextarea(text) ? done() : fail();
+    });
+  } else {
+    copyByTextarea(text) ? done() : fail();
+  }
+}
+
+function updateActBtns(){
+  const csvBtn = $('csvBtn');
+  const copyBtn = $('copyBtn');
+  if (!csvBtn || !copyBtn) return;
+  csvBtn.disabled = !snapshot;
+  copyBtn.disabled = !document.querySelector('#pane-d33 #result .formula');
+}
+
+$('csvBtn').addEventListener('click', exportCsv);
+$('copyBtn').addEventListener('click', copyFormula);
+
+
+function bindMeasured(){
+  const inp = $('measInput');
+  if (!inp) return;
+  inp.addEventListener('input', e => { measuredRaw = e.target.value; recompute(); });
+  inp.addEventListener('blur', () => {});
+}
+
+$('addLayer').addEventListener('click', () => {
+  layers.push({mat:'s40', name:'AlSc40N', d33:-20, eps:16, t:180, isX:false});
+  render();
+});
+
+render();
+})();
 </script>
 </body>
 </html>
