@@ -131,6 +131,18 @@ table.data .t{text-align:left;color:var(--sub);font-size:12.5px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:12px}
 figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
 figure img{width:100%;display:block;border-radius:6px}
+/* hover 读数层：叠在图上，不吃鼠标事件（由下面的 img 收） */
+.probe{position:relative;line-height:0}
+.probe canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.probe img{cursor:crosshair;user-select:none;-webkit-user-drag:none}
+/* 图上右键菜单：还原全谱 / 标记管理 */
+.ctxMenu{position:fixed;z-index:9999;background:#fff;border:1px solid #d8d0c4;border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;min-width:180px;font-size:13px}
+.ctxMenu button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;background:transparent;
+  border-radius:5px;cursor:pointer;color:#333;font:inherit}
+.ctxMenu button:hover:not(:disabled){background:rgba(194,24,91,.08);color:#c2185b}
+.ctxMenu button:disabled{color:#c0c0c0;cursor:default}
+.ctxMenu .sep{height:1px;background:#eee;margin:4px 6px}
 figcaption{font-size:12px;color:var(--sub);text-align:center;padding-top:6px}
 
 /* 2D 图上的框选局部 */
@@ -479,7 +491,7 @@ footer .dot{opacity:.5}
     <select id="xMode">
       <option value="auto" selected>自动识别</option>
       <option value="omega">Omega 摇摆曲线</option>
-      <option value="2theta">2θ-θ 扫描</option>
+      <option value="2theta">2θ-ω 扫描</option>
     </select>
 
     <label for="xFit">拟合方法</label>
@@ -535,7 +547,11 @@ footer .dot{opacity:.5}
     <li>Voigt 的复误差函数用 Weideman(1994) 算法（36 阶），与 scipy 相对误差约 1e-14。</li>
     <li><b>扫描类型</b>：优先读 xrdml 的 <code>scanAxis</code>，其次看文件名（omega / rocking / 2theta），
       最后按角度跨度猜（&gt;5° 判 2θ，&lt;1.5° 判 Omega）；都判不出来会弹窗让你选。</li>
-    <li><b>2θ-θ 扫描</b>：横轴 2θ、纵轴取对数，只标注每个峰的峰位，不做 FWHM 拟合；峰位在扣背景后的曲线上判定，图上仍画原始强度。</li>
+    <li><b>2θ-ω 扫描</b>：横轴 2θ、纵轴取对数，只标注每个峰的峰位，不做 FWHM 拟合；峰位在扣背景后的曲线上判定，图上仍画原始强度。
+      寻峰用三层判据：① 低角屏蔽，2θ 下限按背景平稳性自适应确定（0–3° 是直射束/发散拖尾，强度比真实峰高 2–3 个量级）；
+      ② 局部信噪比，峰高 ≥ 两侧沟底基线 ×1.4 且 ≥ 3σ 噪声；③ 绝对下限，峰高 ≥ 20 counts，滤掉几 counts 级的噪声残余；
+      不再按「主峰百分比」截断（动态范围跨 6 个量级时会把 36.7° 这类 200 counts 的真峰误杀）。
+      平滑窗口按角度固定 0.10°（不按点数，否则 0.8° 的宽窗会把窄峰削掉一个量级）。</li>
   </ul>
 </section>
 
@@ -22545,29 +22561,112 @@ function guessScanMode(fileName, parsed) {
   return { mode: null, why: '无法判断' };
 }
 
-/* ---------------- 2θ 寻峰（不拟合） ---------------- */
-function findPeaks2Theta(x, yc, yReport, relHeight = 0.03, relProm = 0.02, maxPeaks = 40) {
+/* ---------------- 2θ 寻峰（不拟合） ----------------
+ * 旧版把阈值定成「全曲线最大值 × 固定百分比」，遇到 0–3° 的直射束/发散拖尾会整体失效：
+ * 那一段强度比真实衍射峰高 2–3 个量级，vmax 永远落在 0.0x°，阈值随之被抬到真实峰够不着的高度，
+ * 于是 28.4° Si(111)、36° AlScN(0002) 这类实峰全被丢弃，只剩低角伪峰（或干脆 0 峰）。
+ * 现在的判据分三层，都相对「局部」而不是全曲线：
+ *   1) 低角屏蔽：边界由 autoLowAngleCut() 按背景平稳性自适应给出，拖尾区不参与寻峰（图仍画全段原始数据）；
+ *   2) 局部信噪比：峰高 ≥ 局部沟底基线 × minRatio（默认 1.4），且突出度 ≥ noise × minSnr；
+ *   3) 绝对下限：峰高 ≥ absFloor（默认 20 counts），滤掉几 counts 级的噪声残余。
+ *      相对下限 relFloor 默认关闭——这类数据动态范围跨 6 个量级，按「主峰百分比」截断会把 36.7° 这种
+ *      只有 200 counts、但比本底高两个量级的真峰一并误杀。
+ * 平滑窗口按角度定（默认 0.10°）—— 按点数（1% n ≈ 0.8°）会把 0.1° 宽的窄峰削掉一个量级。
+ */
+
+/* 稳健噪声：中位数绝对偏差（峰只占少数点，中位数不受影响） */
+function robustNoise(y, i0 = 0, i1 = null) {
+  const end = i1 == null ? y.length : i1;
+  if (end - i0 < 5) return 0;
+  const seg = [];
+  for (let i = i0; i < end; i++) seg.push(y[i]);
+  seg.sort((a, b) => a - b);
+  const med = seg[Math.floor(seg.length / 2)];
+  const dev = seg.map((v) => Math.abs(v - med)).sort((a, b) => a - b);
+  return 1.4826 * dev[Math.floor(dev.length / 2)];
+}
+
+/* 自适应低角屏蔽边界：取 0–6° 内「最后一个显著高于平稳背景的点」+ 0.2° 余量。
+ * 直射束拖尾、低角旁瓣（0.0x°~3.x° 那几根几万 counts 的尖峰）都被收进这一段，
+ * 它们的共同特征是比 2θ ≥ 5° 的背景中位数高出几十倍以上；正常衍射峰不会出现在这段里。
+ * 下限兜底 3.5°：2θ < 3.5° 在本类样品上只有直射束与空气散射。 */
+function autoLowAngleCut(x, yc, opt = {}) {
+  const n = x.length;
+  if (x[n - 1] - x[0] < 5) return x[0];               // 短程扫描（摇摆曲线）不屏蔽
+  const searchTo = opt.searchTo == null ? 6 : opt.searchTo;
+  const kMul = opt.kMul == null ? 50 : opt.kMul;
+  let iRef = 0;
+  for (let i = 0; i < n; i++) { if (x[i] >= 5) { iRef = i; break; } }
+  if (iRef === 0) return x[0];                        // 整段都在参考区之后，无低角拖尾
+  const seg = [];
+  for (let i = iRef; i < n; i += 2) seg.push(yc[i]);
+  seg.sort((a, b) => a - b);
+  const med = Math.max(seg[Math.floor(seg.length / 2)], 0);
+  const dev = seg.map((v) => Math.abs(v - med)).sort((a, b) => a - b);
+  const sigma = 1.4826 * dev[Math.floor(dev.length / 2)];
+  const thr = Math.max(med * kMul, med + 30 * sigma, 200);
+
+  let last = -1;
+  for (let i = 0; i < n && x[i] <= searchTo; i++) if (yc[i] > thr) last = i;
+  if (last < 0) return Math.max(3.5, x[0]);
+  return Math.max(3.5, Math.min(x[last] + 0.2, searchTo));
+}
+
+function findPeaks2Theta(x, yc, yReport, opt = {}) {
   const n = yc.length;
-  let win = Math.max(5, Math.floor(0.01 * n));
+  const dx = (x[n - 1] - x[0]) / Math.max(1, n - 1);
+  const smoothDeg = opt.smoothDeg == null ? 0.10 : opt.smoothDeg;
+  const minRatio = opt.minRatio == null ? 1.4 : opt.minRatio;
+  const minSnr = opt.minSnr == null ? 3 : opt.minSnr;
+  const relFloor = opt.relFloor == null ? 0 : opt.relFloor;   // 默认不启用：动态范围跨 6 个量级时，相对主峰的百分比会误杀真峰
+  const absFloor = opt.absFloor == null ? 20 : opt.absFloor;
+  const maxPeaks = opt.maxPeaks == null ? 40 : opt.maxPeaks;
+
+  let win = Math.max(5, Math.round(smoothDeg / dx));
   if (win % 2 === 0) win += 1;
+  if (win > n) win = n % 2 ? n : n - 1;
   const ys = savgolFilter(yc, win, 3);
+
+  const xLo = opt.xLo == null ? autoLowAngleCut(x, ys) : opt.xLo;
+  let iA = 0;
+  for (let i = 0; i < n; i++) if (x[i] < xLo) iA = i;
+
   let vmax = -Infinity;
-  for (let i = 0; i < n; i++) if (ys[i] > vmax) vmax = ys[i];
-  if (!(vmax > 0)) return [];
-  const peaks = findPeaks(ys, {
-    height: vmax * relHeight,
-    prominence: vmax * relProm,
-    distance: Math.max(1, Math.floor(0.002 * n))
+  for (let i = iA; i < n; i++) if (ys[i] > vmax) vmax = ys[i];
+  if (!(vmax > 0)) return { peaks: [], xLo, vmax: 0, win, noise: 0 };
+
+  const noise = robustNoise(ys, iA, n);
+  const yFloor = Math.max(noise * 0.5, 1e-6);
+  const rep = yReport || ys;                          // 原始强度：绝对下限看它，不受平滑削峰影响
+  const raw = findPeaks(ys, {
+    height: Math.max(vmax * relFloor, noise * minSnr),
+    prominence: noise * minSnr,
+    distance: Math.max(3, Math.round(0.15 / dx))    // 0.15°：Si(111) 这类 FWHM≈0.1° 的峰不再被切成肩峰
   });
-  const rep = yReport || ys;
-  let ymax = -Infinity;
-  for (let i = 0; i < rep.length; i++) if (rep[i] > ymax) ymax = rep[i];
-  const out = peaks.map((p) => ({
+  const picked = [];
+  const halfWin = Math.max(1, Math.round(0.05 / dx));  // 峰附近 ±0.05°，吸收单点抖动
+  for (const p of raw) {
+    if (p.index < iA) continue;
+    let rawMax = -Infinity;
+    for (let k = Math.max(0, p.index - halfWin); k <= Math.min(n - 1, p.index + halfWin); k++) {
+      if (rep[k] > rawMax) rawMax = rep[k];
+    }
+    if (rawMax < absFloor) continue;                   // 低于下限的噪声残余直接丢
+    const base = p.value - p.prominence;              // 两侧沟底中较高者 = 局部基线
+    if (p.value / Math.max(base, yFloor) < minRatio) continue;
+    picked.push(p);
+  }
+
+  let repMax = -Infinity;
+  for (let i = iA; i < n; i++) if (rep[i] > repMax) repMax = rep[i];
+  const out = picked.map((p) => ({
     x: x[p.index], y: rep[p.index],
-    rel: ymax > 0 ? rep[p.index] / ymax : 0
+    rel: repMax > 0 ? rep[p.index] / repMax : 0,
+    snr: noise > 0 ? p.value / noise : Infinity
   }));
   out.sort((a, b) => b.rel - a.rel);
-  return out.slice(0, maxPeaks).sort((a, b) => a.x - b.x);
+  const peaks = out.slice(0, maxPeaks).sort((a, b) => a.x - b.x);
+  return { peaks, xLo, vmax, win, noise };
 }
 
 /* ---------------- ALS 背景 ---------------- */
@@ -22931,18 +23030,18 @@ function fitPeak(type, x, y, idx, opt = {}) {
 
 /* ---------------- 单条曲线全流程 ---------------- */
 function analyzeXRDCurve(x, y, opt = {}) {
-  // 2θ-θ 扫描：只找峰、不出 FWHM，纵轴用 log（绘图时处理）
+  // 2θ-ω 扫描：只找峰、不出 FWHM，纵轴用 log（绘图时处理）
   if (opt.mode === '2theta') {
-    let yc = y;
-    try {
-      const bg = alsBaseline(y, 1e7, 0.01, 10);
-      yc = Float64Array.from(y, (v, i) => v - bg[i]);
-    } catch (e) { /* 兜底用原始数据判峰 */ }
-    const peaks = findPeaks2Theta(x, yc, y);
-    let peakX = 0;
-    for (const p of peaks) if (p.rel > (peaks.find((q) => q.x === peakX) || { rel: -1 }).rel) peakX = p.x;
+    // 不在这里扣 ALS 背景：0.0x° 那根直射束（3e6~6e6 counts）会把 ALS 拉出巨大的负过冲，
+    // 1124CVD06 实测 1.25° 处 bg = −2813，扣完变成 2825 的假平台一路衰减到 24°，
+    // 低角屏蔽边界和峰高全被它带偏。寻峰改用「局部沟底比值」判据，本身就不需要全局背景。
+    const found = findPeaks2Theta(x, y, y, opt.peakOpt || {});
+    const peaks = found.peaks;
+    let peakX = 0, bestRel = -1;
+    for (const p of peaks) if (p.rel > bestRel) { bestRel = p.rel; peakX = p.x; }
     return {
       mode: '2theta', peaks, nPeaks: peaks.length, peakX,
+      xLo: found.xLo, noise: found.noise,
       peakList: peaks.map((p) => p.x.toFixed(2)).join(', '),
       bgApplied: false, bg: new Float64Array(y.length), yc: y,
       fits: {}, method: '2θ 峰位（不拟合）',
@@ -23085,7 +23184,16 @@ function drawXRDFit(canvas, item, opts = {}) {
   const gap = withRes ? 92 : 0;
   const mainH = withRes ? (H - padT - padB - gap) * 0.62 : H - padT - padB;
 
-  const x = item.x, y = item.y, n = x.length;
+  // 视窗：opts.view = {xlo, xhi}（框选放大用），缺省画全谱
+  const xAll = item.x, yAll = item.y, nAll = xAll.length;
+  const slice = (a) => (a && a.subarray ? a.subarray(iA, iB + 1) : Array.prototype.slice.call(a, iA, iB + 1));
+  let iA = 0, iB = nAll - 1;
+  if (opts.view && isFinite(opts.view.xlo) && isFinite(opts.view.xhi) && opts.view.xhi > opts.view.xlo) {
+    while (iA < nAll - 1 && xAll[iA] < opts.view.xlo) iA++;
+    while (iB > 0 && xAll[iB] > opts.view.xhi) iB--;
+    if (iB - iA < 4) { iA = 0; iB = nAll - 1; }        // 选区太窄就退回全谱
+  }
+  const x = slice(xAll), y = slice(yAll), n = x.length;
   const [xlo, xhi] = [x[0], x[n - 1]];
 
   // y 轴范围：原始数据（含背景）与拟合曲线一起考虑
@@ -23102,6 +23210,7 @@ function drawXRDFit(canvas, item, opts = {}) {
   }
   const logY = !!(opts.logY || item.mode === '2theta');
   let yTickVals;
+  let logDenom = null;                                  // log 轴的对数跨度，hover 反算强度要用
 
   if (logY) {
     let ymin = Infinity;
@@ -23112,6 +23221,7 @@ function drawXRDFit(canvas, item, opts = {}) {
     const e1 = Math.floor(Math.log10(yTop));
     yLo = Math.pow(10, e0);
     const denom = Math.log10(yTop) - Math.log10(yLo) || 1;
+    logDenom = denom;
     var logMapY = (v) => padT + mainH -
       (Math.log10(Math.max(v, yLo)) - Math.log10(yLo)) / denom * mainH;
     yTickVals = [];
@@ -23161,13 +23271,19 @@ function drawXRDFit(canvas, item, opts = {}) {
   ctx.fillText('Intensity', 0, 0);
   ctx.restore();
 
-  // 曲线
+  // 曲线：主数据与背景按视窗切片；拟合曲线是整窗数据，靠 clip 裁掉绘图区外的部分
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT, W - padL - padR, mainH);
+  ctx.clip();
   _plotLine(ctx, x, y, mapX, mapY, '#666666', 1.0, 0.45);
-  if (item.bgApplied) {
-    _plotLine(ctx, x, item.bg, mapX, mapY, '#1a9e4b', 1.4, 0.85);
-    _plotLine(ctx, x, item.yc, mapX, mapY, '#1f5fd0', 1.3, 0.9);
-  } else {
-    _plotLine(ctx, x, item.yc, mapX, mapY, '#1f5fd0', 1.3, 0.9);
+  const ycSeg = item.yc ? slice(item.yc) : null;
+  const bgSeg = item.bg ? slice(item.bg) : null;
+  if (item.bgApplied && bgSeg && ycSeg) {
+    _plotLine(ctx, x, bgSeg, mapX, mapY, '#1a9e4b', 1.4, 0.85);
+    _plotLine(ctx, x, ycSeg, mapX, mapY, '#1f5fd0', 1.3, 0.9);
+  } else if (ycSeg) {
+    _plotLine(ctx, x, ycSeg, mapX, mapY, '#1f5fd0', 1.3, 0.9);
   }
 
   // 拟合曲线（只画窗口内的点，避免窗口外乱延伸）
@@ -23177,14 +23293,16 @@ function drawXRDFit(canvas, item, opts = {}) {
     for (let i = 0; i < f.xs.length; i++) fy[i] = f.model(f.xs[i]);
     _plotLine(ctx, f.xs, fy, mapX, mapY, XRD_FIT_COLORS[f.type] || '#d02020', 2.2, 0.95);
   }
+  ctx.restore();
 
-  // 2θ-θ 扫描：直接标每个峰的峰位（不出 FWHM）
+  // 2θ-ω 扫描：直接标每个峰的峰位（不出 FWHM）
   if (item.peaks && item.peaks.length) {
     ctx.save();
     ctx.font = XFONT_S;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     for (const p of item.peaks) {
+      if (p.x < xlo || p.x > xhi) continue;            // 放大后只标视窗内的峰
       ctx.setLineDash([2, 4]);
       ctx.strokeStyle = 'rgba(194,24,91,.45)';
       ctx.lineWidth = 1;
@@ -23209,7 +23327,8 @@ function drawXRDFit(canvas, item, opts = {}) {
 
   // 半高线与 FWHM 标注（半高按拟合曲线在峰位的实际高度算，不能用幅度参数 A/2）
   const lead = fits.length ? fits[0] : null;
-  if (lead) {
+  const leadInView = !!lead && lead.center >= xlo && lead.center <= xhi;   // 放大到峰外就不画半高线
+  if (leadInView) {
     const yPeakFit = lead.model(lead.center);
     const yHalf = yPeakFit / 2;
     ctx.save();
@@ -23278,7 +23397,23 @@ function drawXRDFit(canvas, item, opts = {}) {
       `${f.type}  FWHM ${f.fwhm.toFixed(4)}  R² ${f.r2.toFixed(4)}`]);
   }
   const lh = 21, lw = 330;
-  const lx0 = W - padR - lw, ly0 = padT + 6;
+  let lx0 = W - padR - lw, ly0 = padT + 6;
+  // 避让：2θ 的峰位标注是竖排文字、Omega 的拟合峰顶是尖峰，都可能被右上角图例压住，
+  // 一旦相交就把图例挪到左上角
+  {
+    const marks = [];
+    // 注意：omega 分支的 item.peaks 是峰个数（数字），只有 2θ 分支才是数组
+    if (Array.isArray(item.peaks)) {
+      for (const p of item.peaks) if (p.x >= xlo && p.x <= xhi) marks.push([mapX(p.x), mapY(p.y)]);
+    }
+    if (leadInView) marks.push([mapX(lead.center), mapY(lead.model(lead.center))]);
+    const hit = (px, py) => {
+      const rx = px - 10, ry = py - 70, rw = 20, rh = 70;
+      return rx < lx0 - 8 + lw && rx + rw > lx0 - 8 &&
+        ry < ly0 - 6 + rows.length * lh + 10 && ry + rh > ly0 - 6;
+    };
+    for (const m of marks) if (hit(m[0], m[1])) { lx0 = padL + 16; break; }
+  }
   ctx.fillStyle = 'rgba(255,255,255,.92)';
   ctx.fillRect(lx0 - 8, ly0 - 6, lw, rows.length * lh + 10);
   ctx.strokeStyle = '#d8d0c4';
@@ -23301,7 +23436,7 @@ function drawXRDFit(canvas, item, opts = {}) {
   }
 
   // 残差副图
-  if (withRes && lead) {
+  if (withRes && leadInView) {
     const rTop = padT + mainH + gap;
     const rH = H - rTop - padB + 34;
     let rAbs = 0;
@@ -23341,9 +23476,19 @@ function drawXRDFit(canvas, item, opts = {}) {
     ctx.textBaseline = 'top';
     ctx.fillText('ω (°)', padL + (W - padL - padR) / 2, rTop + rH + 30);
   }
+  // hover 读数需要坐标映射：把布局量挂在 canvas 上，xRenderItem 转存到 item.geom，
+  // 页面里的竖线探头按同一套参数反算角度与强度，不用重算轴范围
+  canvas.__xrdGeom = {
+    W, H, padL, padR, padT, mainH, xlo, xhi, logY, yLo, yHi,
+    denom: logDenom,
+    mode: item.mode,
+    dx: (xAll[nAll - 1] - xAll[0]) / Math.max(1, nAll - 1),   // 原始数据步长，hover 定位用
+    full: { xlo: xAll[0], xhi: xAll[nAll - 1] },
+    view: (iA > 0 || iB < nAll - 1) ? { xlo, xhi } : null,
+    legend: { x: lx0 - 8, y: ly0 - 6, w: lw, h: rows.length * lh + 10 }   // hover 气泡避让用
+  };
   return canvas;
 }
-
 
 /* ============================================================
  * export.js — CSV / ZIP / Word 导出
@@ -24594,7 +24739,7 @@ window.addEventListener('DOMContentLoaded', () => {
 /* ============================================================
  * xrd-ui.js — XRD 页面流程：读文件 → 判扫描类型 → 分析 → 出图 → 导出
  *   Omega 摇摆曲线：横轴 ω，出 FWHM
- *   2θ-θ 扫描    ：横轴 2θ，log 纵轴，只标峰位
+ *   2θ-ω 扫描    ：横轴 2θ，log 纵轴，只标峰位
  * ============================================================ */
 
 const xstate = {
@@ -24631,7 +24776,7 @@ function xResolveMode(fileName, parsed) {
   if (xstate.modeDecision) return { mode: xstate.modeDecision, why: '沿用上次选择' };
   const isTwo = window.confirm(
     `无法自动判断 ${fileName} 的扫描类型。\n\n` +
-    `确定 = 2θ-θ 扫描（横轴 2θ，log 纵轴，只标峰位）\n` +
+    `确定 = 2θ-ω 扫描（横轴 2θ，log 纵轴，只标峰位）\n` +
     `取消 = Omega 摇摆曲线（横轴 ω，输出 FWHM）`);
   xstate.modeDecision = isTwo ? '2theta' : 'omega';
   return { mode: xstate.modeDecision, why: '手动选择' };
@@ -24689,16 +24834,17 @@ async function xProcessFiles(files) {
   xRenderAll(failed);
 }
 
-async function xRenderItem(item) {
+/* 绘图参数（标题/副标题/尺寸），全谱与放大重绘共用 */
+function xDrawOpts(item) {
   const r = item.res;
-  const c = document.createElement('canvas');
   let title, sub;
   if (item.mode === '2theta') {
-    title = `${item.name}　（2θ-θ 扫描，${r.nPeaks} 个峰）`;
+    title = `${item.name}　（2θ-ω 扫描，${r.nPeaks} 个峰）`;
+    const zone = r.xLo != null ? `寻峰 ≥${r.xLo.toFixed(1)}° ｜ ` : '';
     sub = r.nPeaks
-      ? '峰位：' + r.peaks.slice(0, 6).map((p) => p.x.toFixed(2) + '°').join('  ')
+      ? zone + '峰位：' + r.peaks.slice(0, 6).map((p) => p.x.toFixed(2) + '°').join('  ')
         + (r.nPeaks > 6 ? ' …' : '')
-      : '未检出明显衍射峰';
+      : zone + '未检出明显衍射峰';
   } else {
     const fits = Object.keys(r.fits);
     title = `${item.name}　（${r.method}）`;
@@ -24706,14 +24852,37 @@ async function xRenderItem(item) {
       ? fits.map((k) => `${k} ${r.fits[k].fwhm.toFixed(4)}°`).join('  ')
       : `直接半高 ${r.fwhmDirect.toFixed(4)}°`);
   }
-  drawXRDFit(c, { ...item, ...r }, {
+  return {
     W: 980, H: xstate.residuals && item.mode !== '2theta' ? 830 : 600,
     residuals: xstate.residuals && item.mode !== '2theta',
     logY: item.mode === '2theta',
     title, subtitle: sub
-  });
-  item.img = await new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
-  item.w = c.width; item.h = c.height;
+  };
+}
+
+/* 画一张图并导出 PNG；view = {xlo, xhi} 为框选放大的视窗，null 表示全谱 */
+async function xPaintItem(item, view) {
+  const c = document.createElement('canvas');
+  drawXRDFit(c, { ...item, ...item.res }, { ...item.drawOpts, view: view || null });
+  const blob = await new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
+  return {
+    blob,
+    url: URL.createObjectURL(blob),
+    geom: c.__xrdGeom || null,
+    w: c.width, h: c.height
+  };
+}
+
+async function xRenderItem(item) {
+  item.drawOpts = xDrawOpts(item);
+  const full = await xPaintItem(item, null);
+  item.img = full.blob;                 // 导出（Word / ZIP）始终用全谱图
+  item.imgUrl = full.url;               // 全谱图 URL（「双击还原」直接复用，不必重绘）
+  item.w = full.w; item.h = full.h;
+  item.geomFull = full.geom;
+  item.geom = full.geom;
+  item.view = null;
+  item.viewUrl = null;
 }
 
 /* ---------------- 页面渲染 ---------------- */
@@ -24745,10 +24914,10 @@ function xTableOmega(rows) {
 
 function xTable2Theta(rows) {
   if (!rows.length) return '';
-  return `<h2>表 2 · 2θ-θ 扫描峰位 <span class="hint">只标峰位，不出 FWHM</span></h2>
+  return `<h2>表 2 · 2θ-ω 扫描峰位 <span class="hint">只标峰位，不出 FWHM</span></h2>
     <div class="tablewrap"><table class="data">
       <thead><tr>
-        <th class="l">样品</th><th>点数</th><th>2θ 范围 (°)</th><th>峰数</th>
+        <th class="l">样品</th><th>点数</th><th>2θ 范围 (°)</th><th>寻峰 ≥ (°)</th><th>峰数</th>
         <th class="l">峰位 (°)</th>
       </tr></thead><tbody>${rows.map((it) => {
         const r = it.res;
@@ -24757,11 +24926,353 @@ function xTable2Theta(rows) {
           <td class="l">${it.name}</td>
           <td>${r.yc.length}</td>
           <td>${x0} – ${x1}</td>
+          <td>${r.xLo != null ? r.xLo.toFixed(1) : '—'}</td>
           <td>${r.nPeaks}</td>
           <td class="t" style="text-align:left">${r.peakList || '—'}</td>
         </tr>`;
       }).join('')}</tbody>
     </table></div>`;
+}
+
+/* ---------------- 图上读数 + 框选放大 ----------------
+ * 卡片里的图是离屏 canvas 导出的 PNG，本身没有坐标信息；这里叠一层透明 canvas：
+ *   · 移动鼠标   → 竖线 + 交点圆点 + 角度/强度气泡
+ *   · 按住左键拖 → 半透明选区，松开后按横向范围重绘图（纵轴自适应重算）
+ *   · 双击图     → 回到全谱
+ * 换算全部用 drawXRDFit 存进 item.geom 的布局量；重绘后 geom 同步更新，
+ * 所以放大之后竖线读数依旧准确。导出用的 item.img 始终是全谱图，不受放大影响。
+ */
+/* 图上右键菜单的元素管理（全页共用一份，避免每张图重复挂 document 监听器） */
+let xCtxMenuEl = null;
+function xCloseCtxMenu() {
+  if (xCtxMenuEl) { xCtxMenuEl.remove(); xCtxMenuEl = null; }
+}
+document.addEventListener('pointerdown', (e) => {
+  if (xCtxMenuEl && !xCtxMenuEl.contains(e.target)) xCloseCtxMenu();
+});
+window.addEventListener('scroll', xCloseCtxMenu, true);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') xCloseCtxMenu(); });
+
+function xAttachProbe(img, layer, item, capEl) {
+  if (!layer) return;
+  const isTwo = item.mode === '2theta';
+  const label = isTwo ? '2θ' : 'ω';
+  let g = item.geom;
+  if (!g) return;
+  let cssW = 0, cssH = 0, dpr = 1;
+  let drag = null;                 // {gx0, gx1} 绘图坐标
+  let busy = false;
+  const capText = capEl ? capEl.querySelector('.capText') : null;
+  const baseCap = capText ? capText.textContent : '';
+  item.markers = item.markers || [];      // [{x: 角度}]，画在 overlay 上，可随时删
+
+  const toY = (v) => g.logY
+    ? g.padT + g.mainH - (Math.log10(Math.max(v, g.yLo)) - Math.log10(g.yLo)) / (g.denom || 1) * g.mainH
+    : g.padT + g.mainH - (v - g.yLo) / (g.yHi - g.yLo || 1) * g.mainH;
+
+  const fmtI = (v) => {
+    const a = Math.abs(v);
+    if (a >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+    if (a >= 1e4) return (v / 1e3).toFixed(1) + 'k';
+    if (a >= 100) return v.toFixed(0);
+    if (a >= 1) return v.toFixed(1);
+    if (a > 0) return v.toFixed(2);
+    return '0';
+  };
+
+  const fit = () => {
+    const w = img.clientWidth, h = img.clientHeight;
+    if (!w || !h) return false;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === cssW && h === cssH) return true;
+    cssW = w; cssH = h;
+    layer.width = Math.round(w * dpr);
+    layer.height = Math.round(h * dpr);
+    layer.style.width = w + 'px';
+    layer.style.height = h + 'px';
+    return true;
+  };
+  const ctxOf = () => {
+    const ctx = layer.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);       // 之后一律用显示像素坐标，字号不被缩放
+    return ctx;
+  };
+  const clear = () => {
+    if (!layer.width) return;
+    const ctx = layer.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layer.width, layer.height);
+  };
+  const toGeom = (ev) => {
+    const r = img.getBoundingClientRect();
+    const sc = cssW / g.W;
+    return { gx: (ev.clientX - r.left) / sc, gy: (ev.clientY - r.top) / sc };
+  };
+  const inPlot = (gx, gy) => gx >= g.padL && gx <= g.W - g.padR && gy >= g.padT && gy <= g.padT + g.mainH;
+  const toAngle = (gx) => g.xlo + (gx - g.padL) / (g.W - g.padL - g.padR) * (g.xhi - g.xlo);
+
+  /* marker：右键添加的角度标记，画在 overlay 上（不进导出图），放大/还原后依然按视窗重画 */
+  const paintMarkers = () => {
+    if (!item.markers.length) return;
+    const sc = cssW / g.W;
+    const ctx = ctxOf();
+    const plotW = g.W - g.padL - g.padR;
+    const top = g.padT * sc, bot = (g.padT + g.mainH) * sc;
+    ctx.font = XFONT_S;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (const m of item.markers) {
+      if (m.x < g.xlo || m.x > g.xhi) continue;          // 视窗外的标记不画
+      const px = (g.padL + (m.x - g.xlo) / (g.xhi - g.xlo || 1) * plotW) * sc;
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(106,27,154,.85)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(px, top);
+      ctx.lineTo(px, bot);
+      ctx.stroke();
+      ctx.fillStyle = '#6a1b9a';
+      ctx.beginPath();
+      ctx.moveTo(px, top);
+      ctx.lineTo(px - 5, top + 9);
+      ctx.lineTo(px + 5, top + 9);
+      ctx.closePath();
+      ctx.fill();
+      const txt = m.x.toFixed(isTwo ? 2 : 4) + '°';
+      ctx.textAlign = 'right';                        // 标签放竖线左侧，避开右侧的 hover 气泡
+      ctx.strokeStyle = 'rgba(255,255,255,.92)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(txt, px - 6, top + 12);
+      ctx.fillStyle = '#6a1b9a';
+      ctx.fillText(txt, px - 6, top + 12);
+    }
+  };
+  const repaint = () => { clear(); paintMarkers(); };
+
+  const paintHover = (gx, gy) => {
+    clear();
+    paintMarkers();
+    if (!inPlot(gx, gy)) return;
+    const sc = cssW / g.W;
+    const plotW = g.W - g.padL - g.padR;
+    const vx = toAngle(gx);
+    const x = item.x, y = item.y, n = x.length;
+    const fpos = Math.max(0, Math.min(n - 1, (vx - x[0]) / (g.dx || 1)));
+    const i0 = Math.min(n - 2, Math.floor(fpos));
+    const t = Math.max(0, Math.min(1, fpos - i0));
+    const vy = y[i0] + (y[i0 + 1] - y[i0]) * t;
+
+    const px = (g.padL + (vx - g.xlo) / (g.xhi - g.xlo || 1) * plotW) * sc;
+    const py = toY(vy) * sc;
+    const top = g.padT * sc, bot = (g.padT + g.mainH) * sc;
+    const ctx = ctxOf();
+
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(194,24,91,.75)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(px, top);
+    ctx.lineTo(px, bot);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(px, py, 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#c2185b';
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    const txt1 = `${label} = ${vx.toFixed(isTwo ? 2 : 4)}°`;
+    const txt2 = `I = ${fmtI(vy)} counts`;
+    ctx.font = XFONT_S;
+    const wBox = Math.max(ctx.measureText(txt1).width, ctx.measureText(txt2).width) + 16;
+    const hBox = 40;
+    const xMax = (g.W - g.padR) * sc - wBox;
+    const xMin = g.padL * sc;
+    // 默认贴竖线右侧；放不下翻到左侧；仍会压到图例时下沉到图例下沿
+    let bx = px + 12 + wBox <= xMax ? px + 12 : px - 12 - wBox;
+    let by = top + 8;
+    const lg = g.legend;
+    if (lg) {
+      const hit = (x0, y0) => x0 + wBox > lg.x * sc - 4 && x0 < (lg.x + lg.w) * sc &&
+        y0 + hBox > lg.y * sc && y0 < (lg.y + lg.h) * sc;
+      if (hit(bx, by)) {
+        const altL = px - 12 - wBox;
+        if (altL >= xMin && !hit(altL, by)) bx = altL;
+        else { bx = Math.max(xMin, Math.min(xMax, px - wBox / 2)); by = (lg.y + lg.h) * sc + 8; }
+      }
+    }
+    bx = Math.max(xMin, Math.min(xMax, bx));
+    by = Math.max(top + 4, Math.min(bot - hBox - 4, by));
+
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.strokeStyle = 'rgba(194,24,91,.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, wBox, hBox, 5);
+    else ctx.rect(bx, by, wBox, hBox);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#c2185b';
+    ctx.fillText(txt1, bx + 8, by + 14);
+    ctx.fillStyle = '#333';
+    ctx.fillText(txt2, bx + 8, by + 29);
+  };
+
+  const paintDrag = () => {
+    clear();
+    paintMarkers();
+    if (!drag) return;
+    const sc = cssW / g.W;
+    const ctx = ctxOf();
+    const top = g.padT * sc, bot = (g.padT + g.mainH) * sc;
+    const x0 = Math.min(drag.gx0, drag.gx1) * sc;
+    const x1 = Math.max(drag.gx0, drag.gx1) * sc;
+    ctx.fillStyle = 'rgba(194,24,91,.12)';
+    ctx.fillRect(x0, top, x1 - x0, bot - top);
+    ctx.strokeStyle = 'rgba(194,24,91,.8)';
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0, top, x1 - x0, bot - top);
+    ctx.setLineDash([]);
+
+    const a0 = toAngle(Math.min(drag.gx0, drag.gx1));
+    const a1 = toAngle(Math.max(drag.gx0, drag.gx1));
+    const txt = `${a0.toFixed(isTwo ? 2 : 3)} – ${a1.toFixed(isTwo ? 2 : 3)}°`;
+    ctx.font = XFONT_S;
+    const bw = ctx.measureText(txt).width + 14;
+    const bx = Math.max(g.padL * sc, Math.min((g.W - g.padR) * sc - bw, (x0 + x1) / 2 - bw / 2));
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.fillRect(bx, top + 6, bw, 20);
+    ctx.strokeStyle = 'rgba(194,24,91,.5)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, top + 6, bw, 20);
+    ctx.fillStyle = '#c2185b';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, bx + bw / 2, top + 16);
+  };
+
+  const zoomTo = async (a0, a1) => {
+    if (busy) return;
+    const lo = Math.max(g.full.xlo, Math.min(a0, a1));
+    const hi = Math.min(g.full.xhi, Math.max(a0, a1));
+    if (!(hi - lo > 4 * (g.dx || 0.01))) return;         // 太窄就不放大
+    busy = true;
+    img.style.cursor = 'progress';
+    try {
+      const res = await xPaintItem(item, { xlo: lo, xhi: hi });
+      if (item.viewUrl) URL.revokeObjectURL(item.viewUrl);
+      item.viewUrl = res.url;
+      item.view = { xlo: lo, xhi: hi };
+      item.geom = res.geom;
+      g = res.geom;
+      img.src = res.url;
+      repaint();
+      if (capText) capText.textContent = `已放大 ${lo.toFixed(isTwo ? 2 : 3)}–${hi.toFixed(isTwo ? 2 : 3)}° · 右键可还原`;
+    } finally { busy = false; img.style.cursor = ''; }
+  };
+
+  const resetView = () => {
+    if (busy || !item.view) return;
+    if (item.viewUrl) { URL.revokeObjectURL(item.viewUrl); item.viewUrl = null; }
+    item.view = null;
+    item.geom = item.geomFull;
+    g = item.geomFull;
+    img.src = item.imgUrl;
+    if (capText) capText.textContent = baseCap;
+    repaint();
+  };
+
+  /* ---------------- 右键菜单：标记管理 + 还原全谱 ---------------- */
+  const openMenu = (ev, vx) => {
+    xCloseCtxMenu();
+    repaint();                                    // 先清掉 hover 线，免得和菜单/标记挤在一起
+    const aTxt = vx.toFixed(isTwo ? 2 : 4);
+    let near = -1, best = 1e9;
+    item.markers.forEach((m, i) => { const d = Math.abs(m.x - vx); if (d < best) { best = d; near = i; } });
+    const nearOk = near >= 0 && best < (isTwo ? 0.3 : 0.02);
+
+    xCtxMenuEl = document.createElement('div');
+    xCtxMenuEl.className = 'ctxMenu';
+    xCtxMenuEl.innerHTML =
+      `<button type="button" data-a="mark">在 ${aTxt}° 添加标记</button>` +
+      `<button type="button" data-a="del"${nearOk ? '' : ' disabled'}>删除此处标记${nearOk ? `（${item.markers[near].x.toFixed(isTwo ? 2 : 4)}°）` : ''}</button>` +
+      `<button type="button" data-a="clear"${item.markers.length ? '' : ' disabled'}>删除所有标记</button>` +
+      `<div class="sep"></div>` +
+      `<button type="button" data-a="reset"${item.view ? '' : ' disabled'}>还原全谱</button>`;
+    document.body.appendChild(xCtxMenuEl);
+    const mw = xCtxMenuEl.offsetWidth, mh = xCtxMenuEl.offsetHeight;
+    xCtxMenuEl.style.left = Math.max(6, Math.min(ev.clientX, window.innerWidth - mw - 8)) + 'px';
+    xCtxMenuEl.style.top = Math.max(6, Math.min(ev.clientY, window.innerHeight - mh - 8)) + 'px';
+
+    xCtxMenuEl.addEventListener('click', (e2) => {
+      const btn = e2.target.closest('button');
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.a;
+      xCloseCtxMenu();
+      if (act === 'mark') {
+        item.markers.push({ x: vx });
+        repaint();
+      } else if (act === 'del') {
+        let idx = -1, d0 = 1e9;
+        item.markers.forEach((m, i) => { const d = Math.abs(m.x - vx); if (d < d0) { d0 = d; idx = i; } });
+        if (idx >= 0 && d0 < (isTwo ? 0.3 : 0.02)) { item.markers.splice(idx, 1); repaint(); }
+      } else if (act === 'clear') {
+        item.markers.length = 0;
+        repaint();
+      } else if (act === 'reset') {
+        resetView();
+      }
+    });
+  };
+
+  img.addEventListener('contextmenu', (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    if (!fit()) return;
+    const { gx } = toGeom(ev);
+    const clamped = Math.max(g.padL, Math.min(g.W - g.padR, gx));
+    openMenu(ev, toAngle(clamped));
+  });
+
+  img.addEventListener('pointermove', (ev) => {
+    if (!fit()) return;
+    const { gx, gy } = toGeom(ev);
+    if (drag) { drag.gx1 = gx; paintDrag(); return; }
+    if (busy) return;
+    paintHover(gx, gy);
+  });
+  img.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0 || busy || !fit()) return;
+    const { gx, gy } = toGeom(ev);
+    if (!inPlot(gx, gy)) return;
+    drag = { gx0: gx, gx1: gx, id: ev.pointerId };
+    // 不用 setPointerCapture：它会打断 click/dblclick 的判定，双击还原会失效
+  });
+  window.addEventListener('pointermove', (ev) => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    const { gx } = toGeom(ev);
+    drag.gx1 = gx;
+    paintDrag();
+  });
+  window.addEventListener('pointerup', (ev) => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (Math.abs(d.gx1 - d.gx0) < 6) { repaint(); return; }   // 视作点击，不缩放
+    zoomTo(toAngle(Math.min(d.gx0, d.gx1)), toAngle(Math.max(d.gx0, d.gx1)));
+  });
+  window.addEventListener('pointercancel', () => { drag = null; repaint(); });
+  img.addEventListener('pointerleave', () => { if (!drag) repaint(); });
+  img.addEventListener('dblclick', (ev) => { ev.preventDefault(); resetView(); });
+  window.addEventListener('resize', repaint);
 }
 
 function xRenderAll(failed) {
@@ -24780,7 +25291,7 @@ function xRenderAll(failed) {
     <div class="stats">
       <div class="stat"><b>${items.length}</b><span>曲线数</span></div>
       <div class="stat"><b>${omg.length}</b><span>Omega（出 FWHM）</span></div>
-      <div class="stat"><b>${two.length}</b><span>2θ-θ（标峰位）</span></div>
+      <div class="stat"><b>${two.length}</b><span>2θ-ω（标峰位）</span></div>
       <div class="stat"><b>${omg.length ? meanFw.toFixed(4) : '—'}</b><span>平均 FWHM (°)</span></div>
       <div class="stat"><b>${two.length ? nPeaks : '—'}</b><span>2θ 总峰数</span></div>
     </div>
@@ -24798,7 +25309,7 @@ function xRenderAll(failed) {
     const r = it.res;
     let sub;
     if (it.mode === '2theta') {
-      sub = `${r.nPeaks} 个峰 ｜ ${r.peakList || '—'}`;
+      sub = `${r.nPeaks} 个峰${r.xLo != null ? `（寻峰 ≥${r.xLo.toFixed(1)}°）` : ''} ｜ ${r.peakList || '—'}`;
     } else {
       const fits = Object.keys(r.fits);
       sub = fits.length
@@ -24806,11 +25317,17 @@ function xRenderAll(failed) {
         : `直接半高法 FWHM ${r.fwhmDirect.toFixed(4)}°`;
     }
     return `<details class="card" ${k === 0 ? 'open' : ''}>
-      <summary><b>${it.name}</b><span class="sub">${it.mode === '2theta' ? '2θ-θ' : 'Omega'} ｜ ${sub}</span></summary>
+      <summary><b>${it.name}</b><span class="sub">${it.mode === '2theta' ? '2θ-ω' : 'Omega'} ｜ ${sub}</span></summary>
       <p class="metrics">${it.file} ｜ ${it.modeWhy}${it.scanAxis ? '（scanAxis=' + it.scanAxis + '）' : ''} ｜ ${r.method}</p>
-      <div class="figs"><figure><img loading="lazy" src="${URL.createObjectURL(it.img)}"><figcaption>${it.name} 拟合图</figcaption></figure></div>
+      <div class="figs"><figure><div class="probe"><img loading="lazy" draggable="false" data-probe="${k}" src="${it.viewUrl || it.imgUrl}"><canvas class="probeLayer"></canvas></div><figcaption><span class="capText">${it.name} 拟合图 · 移到图上读角度与强度 · 拖拽框选放大 · 右键菜单可标记/还原</span></figcaption></figure></div>
     </details>`;
   }).join('');
+
+  cards.querySelectorAll('img[data-probe]').forEach((img) => {
+    const k = +img.dataset.probe;
+    xAttachProbe(img, img.parentElement.querySelector('canvas.probeLayer'), items[k],
+      img.closest('figure').querySelector('figcaption'));
+  });
 
   const dl = $x('#xDown');
   dl.classList.remove('hidden');
@@ -24848,7 +25365,7 @@ function xRenderAll(failed) {
 /* ---------------- 导出 ---------------- */
 function xSummaryCSV() {
   const head = ['样品', '文件', '类型', '点数', '角度范围 (°)', '主峰 (°)',
-    '峰数', '峰位 (°)', 'FWHM_direct', 'FWHM_Voigt', 'R2_Voigt',
+    '寻峰下限 (°)', '峰数', '峰位 (°)', 'FWHM_direct', 'FWHM_Voigt', 'R2_Voigt',
     'FWHM_Lorentzian', 'R2_Lorentzian', 'FWHM_Gaussian', 'R2_Gaussian',
     '方法', '判断依据'];
   const rows = xstate.items.map((it) => {
@@ -24858,7 +25375,8 @@ function xSummaryCSV() {
     return [
       it.name, it.file, two ? '2theta' : 'omega', r.yc.length,
       (it.x[it.x.length - 1] - it.x[0]).toFixed(3),
-      two ? (r.peaks[0] ? r.peaks[0].x.toFixed(3) : '') : r.peakX.toFixed(4),
+      two ? (r.nPeaks ? r.peakX.toFixed(3) : '') : r.peakX.toFixed(4),
+      two && r.xLo != null ? r.xLo.toFixed(2) : '',
       two ? r.nPeaks : '',
       two ? r.peakList : '',
       two ? '' : r.fwhmDirect.toFixed(4),
@@ -24931,12 +25449,12 @@ async function xBuildDocx() {
     alignment: AlignmentType.CENTER, spacing: { after: 80 },
     children: [new TextRun({ text: 'XRD 数据分析报告', font: F, size: 40, bold: true })]
   }));
-  children.push(P(`共 ${items.length} 条曲线（Omega ${omg.length} 条，2θ-θ ${two.length} 条）· 生成于 ${new Date().toLocaleString('zh-CN')}`,
+  children.push(P(`共 ${items.length} 条曲线（Omega ${omg.length} 条，2θ-ω ${two.length} 条）· 生成于 ${new Date().toLocaleString('zh-CN')}`,
     { center: true, size: 18, color: '666666' }));
 
   children.push(new Paragraph({ text: '一、处理条件', heading: HeadingLevel.HEADING_1, keepNext: true, spacing: { before: 240, after: 80 } }));
   children.push(P(
-    `扫描类型：${xstate.mode === 'auto' ? '自动识别（scanAxis / 文件名 / 角度跨度）' : xstate.mode === '2theta' ? '全部按 2θ-θ' : '全部按 Omega'}；`
+    `扫描类型：${xstate.mode === 'auto' ? '自动识别（scanAxis / 文件名 / 角度跨度）' : xstate.mode === '2theta' ? '全部按 2θ-ω' : '全部按 Omega'}；`
     + `Omega 拟合：${xstate.fit === 'None' ? '仅直接半高法' : xstate.fit}；`
     + `拟合窗口：${xstate.window === 'full' ? '全谱（原脚本口径）' : '主峰局部窗口'}；`
     + `背景扣除：${xstate.bg ? 'ALS（lam=1e7，p=0.01）' : '未做'}。`, { size: 19 }));
@@ -24964,19 +25482,20 @@ async function xBuildDocx() {
 
   if (two.length) {
     children.push(new Paragraph({
-      text: `${sec === 2 ? '二' : '三'}、2θ-θ 扫描峰位`, heading: HeadingLevel.HEADING_1,
+      text: `${sec === 2 ? '二' : '三'}、2θ-ω 扫描峰位`, heading: HeadingLevel.HEADING_1,
       keepNext: true, spacing: { before: 240, after: 80 }
     }));
     children.push(mkTable(
-      ['样品', '2θ 范围 (°)', '峰数', '峰位 (°)'],
+      ['样品', '2θ 范围 (°)', '寻峰 ≥ (°)', '峰数', '峰位 (°)'],
       two.map((it) => {
         const r = it.res;
         return [it.name,
           `${it.x[0].toFixed(2)} – ${it.x[it.x.length - 1].toFixed(2)}`,
+          r.xLo != null ? r.xLo.toFixed(1) : '—',
           r.nPeaks, r.peakList || '—'];
       })
     ));
-    children.push(P('2θ 扫描只标峰位，不做半高宽拟合；纵轴为对数强度。', { size: 16, color: '555555' }));
+    children.push(P('2θ 扫描只标峰位，不做半高宽拟合；纵轴为对数强度。2θ 小于「寻峰 ≥」那一列的区段是直射束/发散拖尾（强度可达 1e6 counts，比真实衍射峰高 2–3 个量级），不参与寻峰。', { size: 16, color: '555555' }));
     sec++;
   }
 
@@ -24991,7 +25510,7 @@ async function xBuildDocx() {
     const r = it.res;
     children.push(new Paragraph({ text: it.name, heading: HeadingLevel.HEADING_2, keepNext: true, spacing: { after: 40 } }));
     if (it.mode === '2theta') {
-      children.push(P(`${it.file} ｜ 2θ-θ 扫描 ｜ ${r.nPeaks} 个峰：${r.peakList || '—'}`,
+      children.push(P(`${it.file} ｜ 2θ-ω 扫描 ｜ ${r.nPeaks} 个峰：${r.peakList || '—'}`,
         { size: 18, color: '444444' }));
     } else {
       const fits = Object.keys(r.fits);
