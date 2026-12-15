@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XRD / AFM / d33 / εr 分析 · 在线</title>
-<meta name="description" content="浏览器本地解析 XRD（.xrdml/.txt/.xy）与 AFM（.ibw）数据：摇摆曲线 FWHM 拟合、2θ 峰位标注、表面粗糙度、晶粒分割与颗粒统计，输出图表与 Word 报告；内置 AlScN 叠层 d33 计算器（串联加权模型）与介电常数计算器（平行板电容法，支持单层反算与多层叠层反解）。文件不上传。">
+<title>XRD（ω / 2θ / RSM / 极图）· AFM · d33 · εr 分析 · 在线</title>
+<meta name="description" content="浏览器本地解析 XRD（.xrdml/.txt/.xy/.csv/.dat）与 AFM（.ibw）数据：自动识别 Omega 摇摆曲线、2θ-ω 扫描、RSM 倒易空间映射与极图（Pole Figure），摇摆曲线 FWHM 拟合、2θ 峰位标注、RSM 双方向切线拟合与 Qx–Qz 转换、极图三联图，AFM 表面粗糙度、晶粒分割与颗粒统计，输出图表与 Word 报告；内置 AlScN 叠层 d33 计算器与介电常数计算器。文件不上传。">
 <style>
 :root{
   --bg:#faf8f5; --ink:#1c1917; --sub:#6b645c; --line:#e6e0d7; --card:#fff;
@@ -455,6 +455,89 @@ footer .dot{opacity:.5}
 #pane-eps .eps-note{font-size:12.5px;color:var(--sub);line-height:1.85}
 #pane-eps .eps-tip{margin-top:14px;padding:9px 11px;border-radius:8px;
   background:#fdfcfa;border:1px solid var(--line);font-size:12px;color:var(--sub);line-height:1.7}
+
+/* ==================== RSM / 极图 / 2θ-ω / ω 统一 XRD 分析区（作用域隔离在 #xRsm） ==================== */
+#xRsm{margin-top:30px}
+#xRsm *{box-sizing:border-box}
+#xRsm [hidden]{display:none!important}
+#xRsm .rsm-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  border-bottom:2px solid var(--ink);padding:16px 0 10px;margin-bottom:14px;
+}
+#xRsm .rsm-head h2{margin:0;padding:0;border:none;font-size:19px;letter-spacing:.2px}
+#xRsm .rsm-head h2 .hint{font-size:12.5px;color:var(--sub);font-weight:400;margin-left:8px}
+#xRsm .rsm-filebar{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+#xRsm .rsm-filesel{
+  padding:6px 10px;border:1px solid #cfc4b3;border-radius:6px;font:inherit;font-size:13.5px;
+  color:var(--ink);background:#fff;max-width:420px;
+}
+#xRsm .rsm-card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:16px 18px;margin-bottom:14px;
+}
+#xRsm h2{
+  margin:0 0 12px;padding:0 0 0 10px;border-left:4px solid var(--accent);
+  font-size:15.5px;font-weight:650;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+#xRsm h2 .rsm-tag{font-size:11px;font-weight:500;color:var(--sub);background:var(--soft);padding:2px 8px;border-radius:999px}
+#xRsm .rsm-metabar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;font-size:12.5px;color:#3f3a34}
+#xRsm .rsm-chip{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:4px 10px;white-space:nowrap}
+#xRsm .rsm-chip b{color:var(--ink);font-weight:600}
+#xRsm .rsm-btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#xRsm .rsm-btn{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid #cfc4b3;background:#fff;
+  color:var(--ink);padding:8px 14px;border-radius:8px;font-size:13.5px;cursor:pointer;transition:.12s;
+  font-family:inherit;text-decoration:none;
+}
+#xRsm .rsm-btn:hover{background:var(--soft);border-color:var(--accent)}
+#xRsm .rsm-btn.rsm-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+#xRsm .rsm-btn.rsm-primary:hover{filter:brightness(1.06);background:var(--accent)}
+#xRsm .rsm-btn.rsm-small{padding:5px 11px;font-size:12.5px;border-radius:7px}
+#xRsm .rsm-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px 20px;align-items:end}
+#xRsm .rsm-ctl label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px;font-weight:600}
+#xRsm .rsm-ctl label.rsm-switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);font-weight:400;cursor:pointer;user-select:none;margin-bottom:0}
+#xRsm .rsm-ctl select,#xRsm .rsm-ctl input[type=number]{
+  width:100%;padding:7px 9px;border:1px solid #cfc4b3;border-radius:7px;
+  font-size:13px;font-family:inherit;background:#fff;color:var(--ink);
+}
+#xRsm .rsm-ctl input[type=number]{width:88px}
+#xRsm .rsm-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#xRsm .rsm-inline .rsm-unit{font-size:12px;color:var(--sub)}
+#xRsm .rsm-switch input{width:15px;height:15px;accent-color:var(--accent2)}
+#xRsm .rsm-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+#xRsm .rsm-stat{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 15px}
+#xRsm .rsm-stat .k{font-size:11.5px;color:var(--sub);font-weight:600;letter-spacing:.3px;margin-bottom:6px}
+#xRsm .rsm-stat .v{font-size:21px;font-weight:700;color:var(--accent2);line-height:1.25;word-break:break-word}
+#xRsm .rsm-stat .s{font-size:12px;color:#5b544c;margin-top:5px;line-height:1.6}
+#xRsm .rsm-fig-wrap{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#xRsm canvas.rsm-canvas{display:block;width:100%;height:auto;background:#fff}
+#xRsm #rsm-figAngle{cursor:crosshair}
+#xRsm .rsm-hint{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.75}
+#xRsm .rsm-tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#xRsm table.rsm-table{border-collapse:collapse;width:100%;font-size:12.5px}
+#xRsm table.rsm-table th,#xRsm table.rsm-table td{padding:8px 10px;border-bottom:1px solid #efe9df;text-align:right;white-space:nowrap}
+#xRsm table.rsm-table th{background:var(--soft);color:#4a4034;font-weight:650;font-size:12px;position:sticky;top:0}
+#xRsm table.rsm-table td:first-child,#xRsm table.rsm-table th:first-child{text-align:left}
+#xRsm table.rsm-table td.left,#xRsm table.rsm-table th.left{text-align:left}
+#xRsm table.rsm-table tr:hover td{background:#fdfaf5}
+#xRsm .rsm-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#xRsm .rsm-muted{color:var(--sub)}
+#xRsm .rsm-two-col{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+@media(max-width:900px){#xRsm .rsm-two-col{grid-template-columns:1fr}}
+#xRsm .rsm-qc-list{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.65}
+#xRsm .rsm-qc-list li{padding:6px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px;align-items:flex-start}
+#xRsm .rsm-qc-list li:last-child{border-bottom:none}
+#xRsm .rsm-badge{display:inline-block;min-width:42px;text-align:center;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;flex:none;margin-top:2px}
+#xRsm .rsm-badge.ok{background:#ecfdf3;color:#05603a}
+#xRsm .rsm-badge.warn{background:#fef3c7;color:#92400e}
+#xRsm .rsm-badge.info{background:#eef3fa;color:#2c5282}
+#xRsm .rsm-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px;line-height:1.65}
+#xRsm .rsm-kv div:nth-child(odd){color:var(--sub);white-space:nowrap}
+#xRsm .rsm-kv div:nth-child(even){word-break:break-all}
+#xRsm .rsm-notes{font-size:12.5px;line-height:1.85;color:#4a443d;padding-left:20px;margin:0}
+#xRsm .rsm-notes li{margin-bottom:4px}
+#xRsm .rsm-err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;display:none}
+
 </style>
 </head>
 <body>
@@ -463,9 +546,9 @@ footer .dot{opacity:.5}
 <header>
   <h1>XRD &amp; AFM 数据分析</h1>
   <p class="lede">拖入测试数据，浏览器本地完成解析、计算、出图与报告。<b>文件不会上传到任何服务器。</b>
-    XRD 支持 <code>.xrdml</code>／<code>.txt</code>／<code>.xy</code>，AFM 支持 Asylum MFP-3D 的 <code>.ibw</code>；另含 AlScN 叠层 <code>d33</code> 与介电常数 <code>ε<sub>r</sub></code> 两个计算器。</p>
+    XRD 支持 <code>.xrdml</code>／<code>.xml</code>／<code>.txt</code>／<code>.xy</code>／<code>.csv</code>／<code>.dat</code>，自动识别 <b>Omega 摇摆曲线 / 2θ-ω 扫描 / RSM 倒易空间映射 / 极图（Pole Figure）</b>；AFM 支持 Asylum MFP-3D 的 <code>.ibw</code>；另含 AlScN 叠层 <code>d33</code> 与介电常数 <code>ε<sub>r</sub></code> 两个计算器。</p>
   <nav class="tabs">
-    <button class="tab active" data-pane="xrd">XRD 摇摆曲线</button>
+    <button class="tab active" data-pane="xrd">XRD 分析（ω / 2θ / RSM / 极图）</button>
     <button class="tab" data-pane="afm">AFM 表面形貌</button>
     <button class="tab" data-pane="d33">AlScN 叠层 d33</button>
     <button class="tab" data-pane="eps">介电常数 ε<sub>r</sub></button>
@@ -478,10 +561,10 @@ footer .dot{opacity:.5}
 <section>
   <div id="xDrop" class="drop">
     <div class="dropmark">↓</div>
-    <p class="big">把 <code>.xrdml</code> / <code>.txt</code> / <code>.xy</code> 拖到这里</p>
+    <p class="big">把 <code>.xrdml</code> / <code>.xml</code> / <code>.txt</code> / <code>.xy</code> / <code>.csv</code> / <code>.dat</code> 拖到这里</p>
     <p class="hint">也可以选文件夹，会一并读入子文件夹中的文件。</p>
     <div class="btns">
-      <label class="btn">选择文件<input type="file" id="xFile" multiple accept=".xrdml,.txt,.xy" hidden></label>
+      <label class="btn">选择文件<input type="file" id="xFile" multiple accept=".xrdml,.xml,.txt,.xy,.csv,.dat" hidden></label>
       <label class="btn ghost">选择文件夹<input type="file" id="xDir" webkitdirectory hidden></label>
     </div>
   </div>
@@ -489,9 +572,11 @@ footer .dot{opacity:.5}
   <div class="ctl">
     <label for="xMode">扫描类型</label>
     <select id="xMode">
-      <option value="auto" selected>自动识别</option>
+      <option value="auto" selected>自动识别（ω / 2θ / RSM / 极图）</option>
       <option value="omega">Omega 摇摆曲线</option>
       <option value="2theta">2θ-ω 扫描</option>
+      <option value="rsm">RSM 倒易空间映射</option>
+      <option value="pole">极图 Pole Figure</option>
     </select>
 
     <label for="xFit">拟合方法</label>
@@ -519,6 +604,150 @@ footer .dot{opacity:.5}
 
 <section id="xSummary" class="hidden"></section>
 <section id="xTable" class="hidden"></section>
+
+<!-- ==================== RSM / 极图 分析区（XRD 页签内，自动识别后显示） ==================== -->
+<section id="xRsm" class="hidden">
+
+  <div class="rsm-head">
+    <h2>RSM / 极图定量分析 <span class="hint">XRDML 逐点 (Ω, 2θ) → (Qx, Qz) · 双方向切线拟合 FWHM · 极图 Chi–Phi 分布</span></h2>
+    <div class="rsm-filebar" id="rsm-fileBar" hidden>
+      <label for="rsm-fileSel">当前文件</label>
+      <select id="rsm-fileSel" class="rsm-filesel"></select>
+    </div>
+  </div>
+
+  <div id="rsm-errBox" class="rsm-err"></div>
+
+  <div class="rsm-card">
+    <h2>数据与仪器信息 <span class="rsm-tag" id="rsm-fileName"></span></h2>
+    <div class="rsm-metabar" id="rsm-metaBar"></div>
+    <div class="rsm-btnrow" style="margin-top:12px">
+      <button type="button" class="rsm-btn rsm-small rsm-only" data-rsm-act="resetPeak">切线回到最强峰</button>
+      <button type="button" class="rsm-btn rsm-small" data-rsm-act="report">导出分析报告 (.md)</button>
+    </div>
+  </div>
+
+  <div class="rsm-card rsm-only">
+    <h2>分析参数</h2>
+    <div class="rsm-controls">
+      <div class="rsm-ctl">
+        <label>2D 图显示视野</label>
+        <select id="rsm-selView">
+          <option value="full" selected>全部数据范围</option>
+          <option value="focus">聚焦高强峰区</option>
+        </select>
+      </div>
+      <div class="rsm-ctl">
+        <label>色标</label>
+        <select id="rsm-selCmap">
+          <option value="jet">Jet（经典）</option>
+          <option value="viridis">Viridis</option>
+          <option value="inferno">Inferno / Hot</option>
+        </select>
+      </div>
+      <div class="rsm-ctl">
+        <label>强度刻度</label>
+        <select id="rsm-selScale">
+          <option value="log">对数 log₁₀(Counts)</option>
+          <option value="linear">线性 Counts</option>
+        </select>
+      </div>
+      <div class="rsm-ctl">
+        <label>仪器偏移修正（对照模式）</label>
+        <label class="rsm-switch"><input type="checkbox" id="rsm-chkCorr"> 应用文件记录的偏移量</label>
+        <div class="rsm-inline" style="margin-top:6px">
+          <span class="rsm-unit">ΔΩ</span><input type="number" id="rsm-inpOffW" step="0.0001" style="width:78px"><span class="rsm-unit">°</span>
+          <span class="rsm-unit">Δ2θ</span><input type="number" id="rsm-inpOffT" step="0.0001" style="width:78px"><span class="rsm-unit">°</span>
+        </div>
+      </div>
+      <div class="rsm-ctl">
+        <label>切线位置（也可直接点击 2D 图）</label>
+        <div class="rsm-inline">
+          <span class="rsm-unit">Ω</span><input type="number" id="rsm-inpCutW" step="0.001">
+          <span class="rsm-unit">2θ</span><input type="number" id="rsm-inpCutT" step="0.001">
+        </div>
+      </div>
+      <div class="rsm-ctl">
+        <label>Q 坐标约定</label>
+        <label class="rsm-switch"><input type="checkbox" id="rsm-chkFlipQx"> Qx 取负（与旧 QxQz 脚本一致）</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="rsm-summary rsm-only" id="rsm-summary"></div>
+  <div class="rsm-summary rsm-pole-only" id="rsm-poleSummary" hidden></div>
+
+  <div class="rsm-card rsm-only">
+    <h2>1 · 角度空间 RSM 与双方向切线 <span class="rsm-tag">x = Ω，y = 2θ</span></h2>
+    <div class="rsm-fig-wrap"><canvas id="rsm-figAngle" class="rsm-canvas" width="1400" height="980"></canvas></div>
+    <div class="rsm-btnrow" style="margin-top:12px">
+      <button type="button" class="rsm-btn rsm-small" data-rsm-act="dlAngle">下载三联图 PNG</button>
+      <button type="button" class="rsm-btn rsm-small" data-rsm-act="cutsCsv">导出切线剖面 CSV</button>
+    </div>
+    <div class="rsm-hint">点击左下方 2D 图可改变切线位置：彩/橙/紫等虚线为自动识别峰的峰心线，白色细线为当前切线位置。上方为固定 2θ 的 Ω 方向切线，右侧为固定 Ω 的 2θ 方向切线；红色等拟合曲线旁标注 FWHM。</div>
+  </div>
+
+  <div class="rsm-card rsm-only">
+    <h2>2 · 峰位与 FWHM 定量结果 <span class="rsm-tag">自动识别 · 伪 Voigt 拟合</span></h2>
+    <div class="rsm-tbl-wrap"><table id="rsm-peakTable" class="rsm-table"><thead></thead><tbody></tbody></table></div>
+    <div class="rsm-btnrow" style="margin-top:12px">
+      <button type="button" class="rsm-btn rsm-small" data-rsm-act="peaksCsv">导出峰表 CSV</button>
+    </div>
+    <div class="rsm-hint">ΔQ 为将角度 FWHM 按当前 (Ω, 2θ) 处导数换算到倒易空间的宽度：Ω 切线主要对应 ΔQx（倾斜/镶嵌），2θ 切线主要对应 ΔQz（面间距/应变与尺寸展宽）。未扣除仪器展宽。</div>
+  </div>
+
+  <div class="rsm-card rsm-only">
+    <h2>3 · 倒易空间 Qx–Qz 图 <span class="rsm-tag">逐点真实坐标转换</span></h2>
+    <div class="rsm-fig-wrap"><canvas id="rsm-figQ" class="rsm-canvas" width="1220" height="800"></canvas></div>
+    <div class="rsm-btnrow" style="margin-top:12px">
+      <button type="button" class="rsm-btn rsm-small" data-rsm-act="dlQ">下载 Q 图 PNG</button>
+      <button type="button" class="rsm-btn rsm-small" data-rsm-act="qCsv">导出 Q 空间数据 CSV (Qx,Qz,Counts)</button>
+    </div>
+    <div class="rsm-hint">每个数据点用其真实的 (ωᵢ, 2θᵢ) 转换：Qx = (2π/λ)[cosω − cos(2θ−ω)]，Qz = (2π/λ)[sinω + sin(2θ−ω)]，再重采样到规则 Q 网格。旧脚本把每条耦合扫描当成固定 Ω 处理，会产生坐标偏差，本工具已修正。</div>
+  </div>
+
+  <div class="rsm-card rsm-pole-only" hidden>
+    <h2>极图分析 (Pole Figure) <span class="rsm-tag">极坐标散点 / 插值热图 / 直角投影</span></h2>
+    <div class="rsm-fig-wrap"><canvas id="rsm-figPole" class="rsm-canvas" width="1480" height="820"></canvas></div>
+    <div class="rsm-btnrow" style="margin-top:12px">
+      <button type="button" class="rsm-btn rsm-small" data-rsm-act="dlPole">下载极图 PNG</button>
+      <button type="button" class="rsm-btn rsm-small" data-rsm-act="poleCsv">导出极图数据 CSV (Chi,Phi,Counts)</button>
+    </div>
+    <div class="rsm-hint">每个 scan 块 Chi 为固定值（或范围）、Phi 为扫描范围；若文件是 Chi 扫描、固定 Phi，也会自动按对应轴处理。热图按实际 Phi 采样步长自适应分箱（不再固定 180 箱）并用色表 LUT 加速绘制。极图强度仅做方位分布展示，不能直接当作织构定量（需完整极图修正 / ODF 分析）。</div>
+  </div>
+
+  <div class="rsm-two-col">
+    <div class="rsm-card">
+      <h2>数据质量检查 (QC)</h2>
+      <ul class="rsm-qc-list" id="rsm-qcList"></ul>
+    </div>
+    <div class="rsm-card">
+      <h2>解析到的仪器 / 文件参数</h2>
+      <div class="rsm-kv" id="rsm-metaKV"></div>
+    </div>
+  </div>
+
+  <div class="rsm-card rsm-only">
+    <h2>判读边界与说明</h2>
+    <ul class="rsm-notes">
+      <li><b>不预设膜层结构</b>：本工具自动识别切线上的全部显著峰，不对应 AlN / AlScN 等具体层数或成分；峰位与 d 值直接来自文件波长与角度读数。</li>
+      <li><b>对称 002 RSM 的边界</b>：仅凭对称反射 RSM 不能独立给出面内晶格常数 a 与弛豫度，需要配合非对称 RSM（如 105 / 103）或极图。本页报告的是 Qx、Qz、面外 d 值、峰宽与 FWHM。</li>
+      <li><b>峰宽归因</b>：FWHM 是表观宽度，未扣除仪器展宽；峰宽由晶粒尺寸、微应变、镶嵌 / 取向分布、漫散射等共同贡献，不能单一归因。</li>
+      <li><b>仪器偏移</b>：默认使用文件原始读数；勾选“偏移修正”后按文件注释记录的数值对 Ω、2θ 做平移对照，原始数据不改动，可随时切换回原始模式。</li>
+      <li><b>未擅自修补数据</b>：不做补点、不修改计数；仅对规则网格重采样用于成像与切线提取，拟合使用原始计数。</li>
+    </ul>
+  </div>
+
+  <div class="rsm-card rsm-pole-only" hidden>
+    <h2>极图判读说明</h2>
+    <ul class="rsm-notes">
+      <li>极图展示衍射强度随样品倾斜角 Chi 与面内方位角 Phi 的分布，用于判断薄膜面内取向 / 织构对称性，不等同于完整 ODF 定量。</li>
+      <li>本工具不修改原始计数与角度；插值仅用于热图显示，原始数据点用于散点图与 CSV 导出。</li>
+      <li>Pole Figure 的物相判定仍需结合 2θ 扫描与标准卡片；单张极图不能独立确证物相。</li>
+    </ul>
+  </div>
+
+</section>
 <section id="xCards" class="hidden"></section>
 <section id="xDown" class="hidden"></section>
 
@@ -526,32 +755,28 @@ footer .dot{opacity:.5}
   <h2>它做什么</h2>
   <div class="grid3">
     <div>
-      <h3>解析</h3>
-      <p><code>.xrdml</code> 自动适配 XRDML 2.0–2.2 命名空间，取 <code>counts</code> 与扫描轴起止角；两列文本按空白/逗号/制表符切分。</p>
+      <h3>解析与自动识别</h3>
+      <p><code>.xrdml</code> 自动适配 XRDML 2.0–2.2 命名空间；两列文本按空白 / 逗号 / 制表符切分；三列文本按 Ω, 2θ, Counts 解析。自动分成 4 类：<b>Omega 摇摆曲线</b>、<b>2θ-ω 扫描</b>、<b>RSM 倒易空间映射</b>、<b>极图 Pole Figure</b>。</p>
     </div>
     <div>
-      <h3>计算</h3>
-      <p>ALS 扣背景 → Savitzky-Golay 平滑 → 突出度寻峰 → 直接半高法与 Voigt／Lorentzian／Gaussian 最小二乘拟合，给出 FWHM 与 R²。</p>
+      <h3>曲线分析（ω / 2θ）</h3>
+      <p>ALS 扣背景 → Savitzky-Golay 平滑 → 突出度寻峰 → 直接半高法与 Voigt／Lorentzian／Gaussian 最小二乘拟合给出 FWHM 与 R²；2θ-ω 只标峰位、纵轴取 log。</p>
     </div>
     <div>
-      <h3>输出</h3>
-      <p>带半高线、FWHM 标记与残差面板的拟合图，汇总表，CSV 与 Word 报告，可打包成 ZIP。</p>
+      <h3>RSM / 极图分析</h3>
+      <p>RSM：逐点 (ω, 2θ) → (Qx, Qz)，角度空间三联图 + Ω / 2θ 双方向切线伪 Voigt 拟合 FWHM 与 ΔQ。极图：极坐标散点 / 插值热图 / 直角投影三联图与强度统计。</p>
     </div>
   </div>
   <h2>口径说明</h2>
   <ul class="notes">
+    <li><b>自动识别顺序（XRDML）</b>：① 极图特征（<code>scanAxis="Phi/Chi"</code>、文件注释 pole figure、文件名 pf/pole）；② 扫描块结构（≥2 个有效 scan 块 → RSM；单块固定 2θ 扫 Ω 属 Omega 摇摆曲线，单块固定 Ω 或耦合扫 2θ 属 2θ-ω 扫描）；③ 其余按 <code>scanAxis</code> → 文件名关键词（omega / rocking / 2theta）→ 角度跨度（&gt;5° 判 2θ，&lt;1.5° 判 Omega）。</li>
+    <li><b>自动识别（文本）</b>：三列且表头含 Omega / 2Theta / Counts，或三列数值呈 (Ω, 2θ) 网格分布 → RSM 表格；否则按两列曲线处理。也可在「扫描类型」里手动指定。</li>
     <li>背景：非对称最小二乘（lam=1e7、p=0.01、10 次迭代），带状 Cholesky 求解，与 Python 版同解。</li>
-    <li>寻峰：窗宽约 1% 点数的 SG 平滑；高度 ≥ 5% 峰值、突出度 ≥ 2% 峰值、最小间距 0.5% 点数；取突出度最大者为主峰。</li>
-    <li>直接半高法：峰两侧半高处线性插值（左右都插值）。</li>
-    <li>拟合：默认在主峰 ±8 倍直接半高宽的窗口内做 LM 拟合，参数界限放开；选「全谱」可复现原脚本口径。</li>
-    <li>Voigt 的复误差函数用 Weideman(1994) 算法（36 阶），与 scipy 相对误差约 1e-14。</li>
-    <li><b>扫描类型</b>：优先读 xrdml 的 <code>scanAxis</code>，其次看文件名（omega / rocking / 2theta），
-      最后按角度跨度猜（&gt;5° 判 2θ，&lt;1.5° 判 Omega）；都判不出来会弹窗让你选。</li>
-    <li><b>2θ-ω 扫描</b>：横轴 2θ、纵轴取对数，只标注每个峰的峰位，不做 FWHM 拟合；峰位在扣背景后的曲线上判定，图上仍画原始强度。
-      寻峰用三层判据：① 低角屏蔽，2θ 下限按背景平稳性自适应确定（0–3° 是直射束/发散拖尾，强度比真实峰高 2–3 个量级）；
-      ② 局部信噪比，峰高 ≥ 两侧沟底基线 ×1.4 且 ≥ 3σ 噪声；③ 绝对下限，峰高 ≥ 20 counts，滤掉几 counts 级的噪声残余；
-      不再按「主峰百分比」截断（动态范围跨 6 个量级时会把 36.7° 这类 200 counts 的真峰误杀）。
-      平滑窗口按角度固定 0.10°（不按点数，否则 0.8° 的宽窗会把窄峰削掉一个量级）。</li>
+    <li>寻峰（Omega）：窗宽约 1% 点数的 SG 平滑；高度 ≥ 5% 峰值、突出度 ≥ 2% 峰值、最小间距 0.5% 点数；取突出度最大者为主峰。</li>
+    <li>直接半高法：峰两侧半高处线性插值（左右都插值）。拟合：默认在主峰 ±8 倍直接半高宽的窗口内做 LM 拟合；选「全谱」可复现原脚本口径。Voigt 的复误差函数用 Weideman(1994) 算法（36 阶）。</li>
+    <li><b>2θ-ω 扫描</b>：横轴 2θ、纵轴取对数，只标注每个峰的峰位，不做 FWHM 拟合。寻峰用三层判据：低角屏蔽（按背景平稳性自适应）、局部信噪比（峰高 ≥ 两侧沟底 ×1.4 且 ≥ 3σ）、绝对下限（≥ 20 counts）；平滑窗口按角度固定 0.10°。</li>
+    <li><b>RSM</b>：Qx = (2π/λ)[cosω − cos(2θ−ω)]，Qz = (2π/λ)[sinω + sin(2θ−ω)]，逐点转换后重采样；Ω 切线对应 ΔQx（倾斜 / 镶嵌），2θ 切线对应 ΔQz（面间距 / 应变与尺寸展宽）；FWHM 为伪 Voigt 表观宽度，未扣仪器展宽。</li>
+    <li><b>极图</b>：Chi 分层 × Phi 分箱（按实际采样步长自适应 60–360 箱）后插值成图；强度仅展示方位分布，不等同于 ODF 定量。</li>
   </ul>
 </section>
 
@@ -24743,10 +24968,11 @@ window.addEventListener('DOMContentLoaded', () => {
  * ============================================================ */
 
 const xstate = {
-  items: [], docxBlob: null,
+  items: [], docxBlob: null, rsmExports: null,
   fit: 'Voigt', bg: true, window: 'local', residuals: false,
   mode: 'auto', modeDecision: null
 };
+const escHtmlX = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const $x = (s) => document.querySelector(s);
 const xtick = () => new Promise((r) => setTimeout(r, 0));
@@ -24783,44 +25009,71 @@ function xResolveMode(fileName, parsed) {
 }
 
 async function xProcessFiles(files) {
-  const list = [...files].filter((f) => /\.(xrdml|txt|xy)$/i.test(f.name));
+  const list = [...files].filter((f) => /\.(xrdml|xml|txt|xy|csv|dat)$/i.test(f.name));
   if (!list.length) {
-    alert('没有找到 .xrdml / .txt / .xy 文件。');
+    alert('没有找到 .xrdml / .xml / .txt / .xy / .csv / .dat 文件。');
     return;
   }
   list.sort((a, b) => a.name.localeCompare(b.name));
   xOpts();
   xstate.items = [];
   xstate.docxBlob = null;
+  xstate.rsmExports = null;
 
   const failed = [];
+  const rsmList = [];
+  const RSM = window.RSMApp;
   for (let i = 0; i < list.length; i++) {
     const f = list[i];
     xsetProgress(i / list.length * 0.75, `(${i + 1}/${list.length}) 解析 ${f.name}`);
     await xtick();
     try {
       const text = await f.text();
-      const parsed = /\.xrdml$/i.test(f.name)
-        ? parseXRDML(text, f.name) : parseXRDTxt(text, f.name);
-      const m = xResolveMode(f.name, parsed);
-      const item = {
-        name: f.name.replace(/\.(xrdml|txt|xy)$/i, ''),
-        file: f.name,
-        mode: m.mode, modeWhy: m.why,
-        scanAxis: parsed.scanAxis || '',
-        x: parsed.x, y: parsed.y
-      };
-      item.res = analyzeXRDCurve(item.x, item.y, {
-        mode: m.mode, background: xstate.bg,
-        fit: xstate.fit, window: xstate.window
-      });
-      await xRenderItem(item);
-      xstate.items.push(item);
+      const det = RSM ? RSM.detect(f.name, text, xstate.mode) : { mode: null };
+      if (det && (det.mode === 'rsm' || det.mode === 'pole')) {
+        const parsedRsm = RSM.parse(det.mode, text, f.name);
+        rsmList.push({ fileName: f.name, mode: det.mode, parsed: parsedRsm, why: det.why });
+        xstate.items.push({
+          name: f.name.replace(/\.[^.]+$/, ''),
+          file: f.name,
+          mode: parsedRsm.mode === 'pole' ? 'pole' : 'rsm',
+          modeWhy: det.why,
+          rsm: true
+        });
+      } else {
+        const parsed = /\.(xrdml|xml)$/i.test(f.name)
+          ? parseXRDML(text, f.name) : parseXRDTxt(text, f.name);
+        const m = xResolveMode(f.name, parsed);
+        const item = {
+          name: f.name.replace(/\.(xrdml|xml|txt|xy)$/i, ''),
+          file: f.name,
+          mode: m.mode, modeWhy: m.why,
+          scanAxis: parsed.scanAxis || '',
+          x: parsed.x, y: parsed.y
+        };
+        item.res = analyzeXRDCurve(item.x, item.y, {
+          mode: m.mode, background: xstate.bg,
+          fit: xstate.fit, window: xstate.window
+        });
+        await xRenderItem(item);
+        xstate.items.push(item);
+      }
     } catch (e) {
       console.warn(f.name, e);
       failed.push(f.name + '：' + e.message);
     }
     await xtick();
+  }
+
+  if (RSM) {
+    if (rsmList.length) {
+      xsetProgress(0.82, `RSM / 极图计算与绘图（${rsmList.length} 个文件）…`);
+      await xtick();
+      try { RSM.setFiles(rsmList); }
+      catch (e) { console.warn('RSM', e); failed.push('RSM / 极图：' + e.message); }
+    } else {
+      RSM.clear();
+    }
   }
 
   if (!xstate.items.length) {
@@ -24931,6 +25184,26 @@ function xTable2Theta(rows) {
           <td class="t" style="text-align:left">${r.peakList || '—'}</td>
         </tr>`;
       }).join('')}</tbody>
+    </table></div>`;
+}
+
+function xTableRsm(rows) {
+  if (!rows.length) return '';
+  const desc = (window.RSMApp && window.RSMApp.describeAll) ? window.RSMApp.describeAll() : [];
+  return `<h2>表 3 · RSM / 极图文件 <span class="hint">自动识别 · 详细分析见下方「RSM / 极图定量分析」区</span></h2>
+    <div class="tablewrap"><table class="data">
+      <thead><tr>
+        <th class="l">样品</th><th class="l">类型</th><th class="l">判断依据</th><th class="l">扫描几何</th>
+        <th>扫描块</th><th>点数</th><th class="l">当前切线 / 极图范围</th>
+      </tr></thead><tbody>${desc.map((d) => `<tr>
+          <td class="l">${escHtmlX(d.fileName)}</td>
+          <td class="l">${d.mode === 'pole' ? '极图 Pole Figure' : 'RSM'}</td>
+          <td class="t" style="text-align:left">${escHtmlX(d.why)}</td>
+          <td class="l">${escHtmlX(d.geomName)}</td>
+          <td>${d.nScans}</td>
+          <td>${d.nPts}</td>
+          <td class="t" style="text-align:left">${escHtmlX(d.detail)}${d.active ? '' : '（在下方切换文件查看）'}</td>
+        </tr>`).join('')}</tbody>
     </table></div>`;
 }
 
@@ -25277,8 +25550,10 @@ function xAttachProbe(img, layer, item, capEl) {
 
 function xRenderAll(failed) {
   const items = xstate.items;
-  const omg = items.filter((i) => i.mode !== '2theta');
-  const two = items.filter((i) => i.mode === '2theta');
+  const curveItems = items.filter((i) => i.mode === 'omega' || i.mode === '2theta');
+  const rsmItems = items.filter((i) => i.mode === 'rsm' || i.mode === 'pole');
+  const omg = curveItems.filter((i) => i.mode !== '2theta');
+  const two = curveItems.filter((i) => i.mode === '2theta');
   $x('#xEmpty').classList.add('hidden');
 
   const fw = omg.map((i) => (i.res.fits.Voigt ? i.res.fits.Voigt.fwhm : i.res.fwhmDirect));
@@ -25289,45 +25564,50 @@ function xRenderAll(failed) {
   sum.classList.remove('hidden');
   sum.innerHTML = `
     <div class="stats">
-      <div class="stat"><b>${items.length}</b><span>曲线数</span></div>
+      <div class="stat"><b>${curveItems.length}</b><span>曲线数</span></div>
       <div class="stat"><b>${omg.length}</b><span>Omega（出 FWHM）</span></div>
       <div class="stat"><b>${two.length}</b><span>2θ-ω（标峰位）</span></div>
+      ${rsmItems.length ? `<div class="stat"><b>${rsmItems.length}</b><span>RSM / 极图</span></div>` : ''}
       <div class="stat"><b>${omg.length ? meanFw.toFixed(4) : '—'}</b><span>平均 FWHM (°)</span></div>
       <div class="stat"><b>${two.length ? nPeaks : '—'}</b><span>2θ 总峰数</span></div>
     </div>
-    ${failed.length ? `<p class="warn">${failed.length} 个文件解析失败：${failed.join('；')}</p>` : ''}`;
+    ${failed.length ? `<p class="warn">${failed.length} 个文件解析失败：${escHtmlX(failed.join('；'))}</p>` : ''}`;
 
   const tw = $x('#xTable');
   tw.classList.remove('hidden');
-  tw.innerHTML = xTableOmega(omg) + xTable2Theta(two) + `
-    <p class="note">扫描类型判断顺序：xrdml 的 scanAxis → 文件名关键词 → 角度跨度（&gt;5° 视为 2θ，&lt;1.5° 视为 Omega），
-      判不出来时弹窗询问。Omega 用局部窗口拟合出 FWHM；2θ 只标峰位、纵轴取 log，不做拟合。</p>`;
+  tw.innerHTML = xTableOmega(omg) + xTable2Theta(two) + xTableRsm(rsmItems) + `
+    <p class="note">扫描类型判断顺序：XRDML 先看极图特征（Chi / Phi 扫描轴或文件标注）与扫描块结构（≥2 个 scan 块 → RSM），其余按 scanAxis → 文件名关键词 → 角度跨度（&gt;5° 视为 2θ，&lt;1.5° 视为 Omega）；三列文本表头含 Omega/2Theta/Counts 或呈网格分布 → RSM 表格。判不出来时弹窗询问。Omega 用局部窗口拟合出 FWHM；2θ 只标峰位、纵轴取 log，不做拟合；RSM / 极图在下方专门区域出图与定量。</p>`;
 
   const cards = $x('#xCards');
-  cards.classList.remove('hidden');
-  cards.innerHTML = '<h2>逐样品图</h2>' + items.map((it, k) => {
-    const r = it.res;
-    let sub;
-    if (it.mode === '2theta') {
-      sub = `${r.nPeaks} 个峰${r.xLo != null ? `（寻峰 ≥${r.xLo.toFixed(1)}°）` : ''} ｜ ${r.peakList || '—'}`;
-    } else {
-      const fits = Object.keys(r.fits);
-      sub = fits.length
-        ? fits.map((t) => `${t} FWHM ${r.fits[t].fwhm.toFixed(4)}° R² ${r.fits[t].r2.toFixed(4)}`).join(' ｜ ')
-        : `直接半高法 FWHM ${r.fwhmDirect.toFixed(4)}°`;
-    }
-    return `<details class="card" ${k === 0 ? 'open' : ''}>
-      <summary><b>${it.name}</b><span class="sub">${it.mode === '2theta' ? '2θ-ω' : 'Omega'} ｜ ${sub}</span></summary>
-      <p class="metrics">${it.file} ｜ ${it.modeWhy}${it.scanAxis ? '（scanAxis=' + it.scanAxis + '）' : ''} ｜ ${r.method}</p>
-      <div class="figs"><figure><div class="probe"><img loading="lazy" draggable="false" data-probe="${k}" src="${it.viewUrl || it.imgUrl}"><canvas class="probeLayer"></canvas></div><figcaption><span class="capText">${it.name} 拟合图 · 移到图上读角度与强度 · 拖拽框选放大 · 右键菜单可标记/还原</span></figcaption></figure></div>
-    </details>`;
-  }).join('');
+  if (curveItems.length) {
+    cards.classList.remove('hidden');
+    cards.innerHTML = '<h2>逐样品图</h2>' + curveItems.map((it, k) => {
+      const r = it.res;
+      let sub;
+      if (it.mode === '2theta') {
+        sub = `${r.nPeaks} 个峰${r.xLo != null ? `（寻峰 ≥${r.xLo.toFixed(1)}°）` : ''} ｜ ${r.peakList || '—'}`;
+      } else {
+        const fits = Object.keys(r.fits);
+        sub = fits.length
+          ? fits.map((t) => `${t} FWHM ${r.fits[t].fwhm.toFixed(4)}° R² ${r.fits[t].r2.toFixed(4)}`).join(' ｜ ')
+          : `直接半高法 FWHM ${r.fwhmDirect.toFixed(4)}°`;
+      }
+      return `<details class="card" ${k === 0 ? 'open' : ''}>
+        <summary><b>${it.name}</b><span class="sub">${it.mode === '2theta' ? '2θ-ω' : 'Omega'} ｜ ${sub}</span></summary>
+        <p class="metrics">${it.file} ｜ ${it.modeWhy}${it.scanAxis ? '（scanAxis=' + it.scanAxis + '）' : ''} ｜ ${r.method}</p>
+        <div class="figs"><figure><div class="probe"><img loading="lazy" draggable="false" data-probe="${k}" src="${it.viewUrl || it.imgUrl}"><canvas class="probeLayer"></canvas></div><figcaption><span class="capText">${it.name} 拟合图 · 移到图上读角度与强度 · 拖拽框选放大 · 右键菜单可标记/还原</span></figcaption></figure></div>
+      </details>`;
+    }).join('');
 
-  cards.querySelectorAll('img[data-probe]').forEach((img) => {
-    const k = +img.dataset.probe;
-    xAttachProbe(img, img.parentElement.querySelector('canvas.probeLayer'), items[k],
-      img.closest('figure').querySelector('figcaption'));
-  });
+    cards.querySelectorAll('img[data-probe]').forEach((img) => {
+      const k = +img.dataset.probe;
+      xAttachProbe(img, img.parentElement.querySelector('canvas.probeLayer'), curveItems[k],
+        img.closest('figure').querySelector('figcaption'));
+    });
+  } else {
+    cards.classList.add('hidden');
+    cards.innerHTML = '';
+  }
 
   const dl = $x('#xDown');
   dl.classList.remove('hidden');
@@ -25337,7 +25617,7 @@ function xRenderAll(failed) {
       <button id="xBtnDocx" class="btn ghost">仅 Word 报告</button>
       <button id="xBtnCsv" class="btn ghost">仅 CSV</button>
     </div>
-    <p class="note">Word 按 Omega / 2θ 分节：前者给 FWHM 表与拟合图，后者给峰位表与 log 图。</p>`;
+    <p class="note">Word 按 Omega / 2θ / RSM / 极图分节：Omega 给 FWHM 表与拟合图，2θ 给峰位表与 log 图，RSM 给双方向切线峰表 + 三联图 + Q 图，极图给统计表 + 三联极图。ZIP 另附 RSM 切线 / 峰表 / Q 空间 CSV 与分析报告。</p>`;
 
   $x('#xBtnZip').onclick = async () => {
     const b = $x('#xBtnZip');
@@ -25368,7 +25648,8 @@ function xSummaryCSV() {
     '寻峰下限 (°)', '峰数', '峰位 (°)', 'FWHM_direct', 'FWHM_Voigt', 'R2_Voigt',
     'FWHM_Lorentzian', 'R2_Lorentzian', 'FWHM_Gaussian', 'R2_Gaussian',
     '方法', '判断依据'];
-  const rows = xstate.items.map((it) => {
+  const curveItems = xstate.items.filter((it) => (it.mode === 'omega' || it.mode === '2theta') && it.res);
+  const rows = curveItems.map((it) => {
     const r = it.res, f = r.fits || {};
     const g = (k, p) => (f[k] ? f[k][p].toFixed(4) : '');
     const two = it.mode === '2theta';
@@ -25393,8 +25674,21 @@ async function xBuildZip(docxBlob) {
   const zip = new JSZip();
   const root = zip.folder('XRD分析结果');
   const figs = root.folder('figs');
-  for (const it of xstate.items) figs.file(`${it.name}_${it.mode === '2theta' ? '2theta' : 'fit'}.png`, it.img);
+  for (const it of xstate.items) {
+    if (it.img) figs.file(`${it.name}_${it.mode === '2theta' ? '2theta' : 'fit'}.png`, it.img);
+  }
   root.folder('tables').file('汇总.csv', xSummaryCSV());
+  const rsmExports = xstate.rsmExports || (window.RSMApp
+    ? await window.RSMApp.collectExports() : { entries: [], summaryCsv: '' });
+  if (rsmExports.entries.length) {
+    const rsmFolder = root.folder('RSM极图分析');
+    for (const ex of rsmExports.entries) {
+      const sub = rsmFolder.folder(ex.base);
+      for (const im of ex.images) sub.file(im.name.replace(ex.base + '_', ''), im.blob);
+      for (const fobj of ex.files) sub.file(fobj.name.replace(ex.base + '_', ''), fobj.text);
+    }
+    if (rsmExports.summaryCsv) root.folder('tables').file('RSM汇总.csv', rsmExports.summaryCsv);
+  }
   if (docxBlob) root.file('XRD分析报告.docx', docxBlob);
   return await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }
@@ -25441,20 +25735,28 @@ async function xBuildDocx() {
   });
 
   const items = xstate.items;
-  const omg = items.filter((i) => i.mode !== '2theta');
-  const two = items.filter((i) => i.mode === '2theta');
+  const curveItems = items.filter((i) => i.mode === 'omega' || i.mode === '2theta');
+  const rsmItems = items.filter((i) => i.mode === 'rsm' || i.mode === 'pole');
+  const omg = curveItems.filter((i) => i.mode !== '2theta');
+  const two = curveItems.filter((i) => i.mode === '2theta');
+  const rsmExports = (rsmItems.length && window.RSMApp)
+    ? await window.RSMApp.collectExports() : { entries: [], summaryCsv: '' };
+  xstate.rsmExports = rsmExports.entries.length ? rsmExports : null;
+  const CN = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   const children = [];
 
   children.push(new Paragraph({
     alignment: AlignmentType.CENTER, spacing: { after: 80 },
     children: [new TextRun({ text: 'XRD 数据分析报告', font: F, size: 40, bold: true })]
   }));
-  children.push(P(`共 ${items.length} 条曲线（Omega ${omg.length} 条，2θ-ω ${two.length} 条）· 生成于 ${new Date().toLocaleString('zh-CN')}`,
+  children.push(P(`共 ${curveItems.length} 条曲线（Omega ${omg.length} 条，2θ-ω ${two.length} 条）`
+    + (rsmItems.length ? `、${rsmItems.length} 个 RSM / 极图文件` : '')
+    + ` · 生成于 ${new Date().toLocaleString('zh-CN')}`,
     { center: true, size: 18, color: '666666' }));
 
   children.push(new Paragraph({ text: '一、处理条件', heading: HeadingLevel.HEADING_1, keepNext: true, spacing: { before: 240, after: 80 } }));
   children.push(P(
-    `扫描类型：${xstate.mode === 'auto' ? '自动识别（scanAxis / 文件名 / 角度跨度）' : xstate.mode === '2theta' ? '全部按 2θ-ω' : '全部按 Omega'}；`
+    `扫描类型：${xstate.mode === 'auto' ? '自动识别（极图特征 / RSM 扫描块结构 / scanAxis / 文件名 / 角度跨度 / 文本列结构）' : xstate.mode === '2theta' ? '全部按 2θ-ω' : xstate.mode === 'omega' ? '全部按 Omega' : xstate.mode === 'rsm' ? '全部按 RSM' : '全部按极图'}；`
     + `Omega 拟合：${xstate.fit === 'None' ? '仅直接半高法' : xstate.fit}；`
     + `拟合窗口：${xstate.window === 'full' ? '全谱（原脚本口径）' : '主峰局部窗口'}；`
     + `背景扣除：${xstate.bg ? 'ALS（lam=1e7，p=0.01）' : '未做'}。`, { size: 19 }));
@@ -25462,7 +25764,7 @@ async function xBuildDocx() {
   let sec = 2;
   if (omg.length) {
     children.push(new Paragraph({
-      text: `${sec === 2 ? '二' : '三'}、Omega 摇摆曲线 FWHM`, heading: HeadingLevel.HEADING_1,
+      text: `${CN[sec++]}、Omega 摇摆曲线 FWHM`, heading: HeadingLevel.HEADING_1,
       keepNext: true, spacing: { before: 240, after: 80 }
     }));
     children.push(mkTable(
@@ -25477,12 +25779,11 @@ async function xBuildDocx() {
     ));
     children.push(P('FWHM 单位与横轴一致（°）。Voigt 线宽由 Olivero 近似换算；R² 在拟合窗口内计算。',
       { size: 16, color: '555555' }));
-    sec++;
   }
 
   if (two.length) {
     children.push(new Paragraph({
-      text: `${sec === 2 ? '二' : '三'}、2θ-ω 扫描峰位`, heading: HeadingLevel.HEADING_1,
+      text: `${CN[sec++]}、2θ-ω 扫描峰位`, heading: HeadingLevel.HEADING_1,
       keepNext: true, spacing: { before: 240, after: 80 }
     }));
     children.push(mkTable(
@@ -25495,44 +25796,85 @@ async function xBuildDocx() {
           r.nPeaks, r.peakList || '—'];
       })
     ));
-    children.push(P('2θ 扫描只标峰位，不做半高宽拟合；纵轴为对数强度。2θ 小于「寻峰 ≥」那一列的区段是直射束/发散拖尾（强度可达 1e6 counts，比真实衍射峰高 2–3 个量级），不参与寻峰。', { size: 16, color: '555555' }));
-    sec++;
+    children.push(P('2θ 扫描只标峰位，不做半高宽拟合；纵轴为对数强度。2θ 小于「寻峰 ≥」那一列的区段是直射束/发散拖尾，不参与寻峰。', { size: 16, color: '555555' }));
   }
 
-  children.push(new Paragraph({ children: [new PageBreak()] }));
-  children.push(new Paragraph({
-    text: `${sec === 2 ? '二' : sec === 3 ? '三' : '四'}、逐样品图`, heading: HeadingLevel.HEADING_1,
-    keepNext: true, spacing: { after: 80 }
-  }));
-  for (let k = 0; k < items.length; k++) {
-    const it = items[k];
-    if (k) children.push(new Paragraph({ children: [new PageBreak()] }));
-    const r = it.res;
-    children.push(new Paragraph({ text: it.name, heading: HeadingLevel.HEADING_2, keepNext: true, spacing: { after: 40 } }));
-    if (it.mode === '2theta') {
-      children.push(P(`${it.file} ｜ 2θ-ω 扫描 ｜ ${r.nPeaks} 个峰：${r.peakList || '—'}`,
-        { size: 18, color: '444444' }));
-    } else {
-      const fits = Object.keys(r.fits);
-      children.push(P(`${it.file} ｜ Omega ｜ 主峰 ${r.peakX.toFixed(3)}° ｜ ` + (fits.length
-        ? fits.map((t) => `${t} FWHM ${r.fits[t].fwhm.toFixed(4)}°（R² ${r.fits[t].r2.toFixed(4)}）`).join('；')
-        : `直接半高法 FWHM ${r.fwhmDirect.toFixed(4)}°`), { size: 18, color: '444444' }));
+  if (rsmExports.entries.length) {
+    children.push(new Paragraph({
+      text: `${CN[sec++]}、RSM / 极图分析`, heading: HeadingLevel.HEADING_1,
+      keepNext: true, spacing: { before: 240, after: 80 }
+    }));
+    for (const ex of rsmExports.entries) {
+      children.push(new Paragraph({
+        text: `${ex.fileName} ｜ ${ex.mode === 'pole' ? '极图 Pole Figure' : 'RSM 倒易空间映射'}`,
+        heading: HeadingLevel.HEADING_2, keepNext: true, spacing: { before: 160, after: 40 }
+      }));
+      for (const ln of ex.lines) children.push(P('• ' + ln, { size: 18, color: '444444', after: 30 }));
+      if (ex.mode === 'rsm') {
+        if (ex.peaks.length) {
+          children.push(mkTable(
+            ['切线', '峰位(°)', 'FWHM(°)', 'ΔQ (Å⁻¹)', 'Qx (Å⁻¹)', 'Qz (Å⁻¹)', 'd (Å)', '峰高 A', 'R²'],
+            ex.peaks.map((pk) => [
+              pk.cut,
+              pk.center.toFixed(4),
+              pk.fwhm.toFixed(4) + (isFinite(pk.fwhmErr) ? ' ± ' + pk.fwhmErr.toFixed(4) : ''),
+              pk.dQ,
+              pk.qx.toFixed(5), pk.qz.toFixed(5), pk.d.toFixed(4), pk.A.toFixed(1),
+              isFinite(pk.r2) ? pk.r2.toFixed(4) : '—'
+            ])
+          ));
+        } else {
+          children.push(P('当前切线未识别到显著峰（可在页面点击 2D 图调整切线位置后重新导出）。', { size: 18, color: '666666' }));
+        }
+      } else if (ex.poleTable) {
+        children.push(mkTable(ex.poleTable.headers, ex.poleTable.rows));
+      }
+      for (const im of ex.images) {
+        const ab = await xBlobToArray(im.blob);
+        const w = ex.mode === 'pole' ? 620 : 600;
+        const h = Math.round(w * (im.h / im.w));
+        children.push(xImgPara(ImageRun, Paragraph, AlignmentType, ab, w, h));
+      }
     }
-    const ab = await xBlobToArray(it.img);
-    const w = 600, h = Math.round(w * (it.h / it.w));
-    children.push(xImgPara(ImageRun, Paragraph, AlignmentType, ab, w, h));
+    children.push(P('RSM：逐点 (ω, 2θ) → (Qx, Qz) 后重采样，Ω / 2θ 双方向切线自动寻峰并用伪 Voigt 拟合，FWHM 为表观宽度、未扣仪器展宽；对称 002 RSM 不能单独给出面内晶格常数与弛豫度。极图：强度仅反映方位分布，不等同于 ODF 定量。', { size: 16, color: '555555' }));
+  }
+
+  if (curveItems.length) {
+    children.push(new Paragraph({ children: [new PageBreak()] }));
+    children.push(new Paragraph({
+      text: `${CN[sec++]}、逐样品图`, heading: HeadingLevel.HEADING_1,
+      keepNext: true, spacing: { after: 80 }
+    }));
+    for (let k = 0; k < curveItems.length; k++) {
+      const it = curveItems[k];
+      if (k) children.push(new Paragraph({ children: [new PageBreak()] }));
+      const r = it.res;
+      children.push(new Paragraph({ text: it.name, heading: HeadingLevel.HEADING_2, keepNext: true, spacing: { after: 40 } }));
+      if (it.mode === '2theta') {
+        children.push(P(`${it.file} ｜ 2θ-ω 扫描 ｜ ${r.nPeaks} 个峰：${r.peakList || '—'}`,
+          { size: 18, color: '444444' }));
+      } else {
+        const fits = Object.keys(r.fits);
+        children.push(P(`${it.file} ｜ Omega ｜ 主峰 ${r.peakX.toFixed(3)}° ｜ ` + (fits.length
+          ? fits.map((t) => `${t} FWHM ${r.fits[t].fwhm.toFixed(4)}°（R² ${r.fits[t].r2.toFixed(4)}）`).join('；')
+          : `直接半高法 FWHM ${r.fwhmDirect.toFixed(4)}°`), { size: 18, color: '444444' }));
+      }
+      const ab = await xBlobToArray(it.img);
+      const w = 600, h = Math.round(w * (it.h / it.w));
+      children.push(xImgPara(ImageRun, Paragraph, AlignmentType, ab, w, h));
+    }
   }
 
   children.push(new Paragraph({ children: [new PageBreak()] }));
-  children.push(new Paragraph({ text: `${sec === 2 ? '二' : sec === 3 ? '三' : '四'}、方法说明`,
+  children.push(new Paragraph({ text: `${CN[sec++]}、方法说明`,
     heading: HeadingLevel.HEADING_1, spacing: { after: 80 } }));
   const notes = [
-    '.xrdml 按 XRDML 2.0–2.2 命名空间解析；扫描类型优先读 <scan scanAxis>，其次看文件名关键词，最后按角度跨度猜（>5° 判 2θ、<1.5° 判 Omega），都判不出来时询问用户。',
+    '自动识别（XRDML）：先判极图特征（scanAxis=Phi/Chi、文件注释 pole figure、文件名 pf/pole），再判扫描块结构（≥2 个有效 scan 块 → RSM），其余按 scanAxis → 文件名关键词 → 角度跨度（>5° 判 2θ、<1.5° 判 Omega），都判不出来时询问用户。三列文本若表头含 Omega/2Theta/Counts 或呈 (Ω, 2θ) 网格分布，按 RSM 表格处理。',
     'Omega 模式：ALS 扣背景 → SG 平滑（窗宽约 1% 点数）→ 按"高度 ≥5%、突出度 ≥2%、最小间距 0.5% 点数"寻峰取主峰 → 直接半高法与 Voigt/Lorentzian/Gaussian 局部窗口拟合。',
     '2θ 模式：不做拟合、不出 FWHM；峰位在扣除背景后的曲线上判定，纵轴为对数强度，弱峰也能看清。',
-    '直接半高法：峰两侧半高处线性插值（左右都插值）。',
-    'Voigt 的复误差函数用 Weideman(1994) 算法（36 阶），与 scipy 相对误差约 1e-14。',
-    'R² = 1 - SS_res/SS_tot，在拟合窗口内计算。'
+    'RSM 模式：每个数据点按真实 (ω, 2θ) 转换 Qx = (2π/λ)[cosω − cos(2θ−ω)]、Qz = (2π/λ)[sinω + sin(2θ−ω)]，重采样到规则角度网格与 Q 网格；在最大强度处取固定 2θ 的 Ω 切线与固定 Ω 的 2θ 切线，自动寻峰（峰高 ≥7% 振幅、最多 5 个显著峰）后用伪 Voigt 拟合，ΔQ 由角度 FWHM 按当前点导数换算。',
+    '极图模式：Chi 分层 × Phi 自适应分箱（按采样步长取 60–360 箱）并插值成图，输出极坐标散点、插值热图（log 强度）与直角投影（Chi·cosΦ, Chi·sinΦ）三联图；强度仅做方位分布展示。',
+    '直接半高法：峰两侧半高处线性插值（左右都插值）。Voigt 的复误差函数用 Weideman(1994) 算法（36 阶）。R² = 1 - SS_res/SS_tot，在拟合窗口内计算。'
   ];
   for (const t of notes) {
     children.push(new Paragraph({
@@ -25587,17 +25929,47 @@ window.addEventListener('DOMContentLoaded', () => {
     if (files.length) xProcessFiles(files);
   });
 
-  // 参数变化后重算（复用已读入的坐标）
+  // 整页接收拖放：文件拖到 XRD 页签任意位置（不必精确落在虚线框内）都能读入，同时阻止浏览器直接打开被拖入的文件
+  const xrdPane = $x('#pane-xrd');
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  window.addEventListener('dragenter', (e) => {
+    if (xrdPane.classList.contains('hidden') || !hasFiles(e)) return;
+    if (e.target.closest && e.target.closest('.drop')) return;
+    drop.classList.add('over');
+  });
+  window.addEventListener('dragover', (e) => {
+    if (xrdPane.classList.contains('hidden') || !hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!(e.target.closest && e.target.closest('.drop'))) drop.classList.add('over');
+  });
+  window.addEventListener('dragleave', (e) => {
+    if (e.relatedTarget === null) drop.classList.remove('over');
+  });
+  window.addEventListener('drop', async (e) => {
+    if (e.defaultPrevented) return;              // 已由 .drop 自身处理
+    if (xrdPane.classList.contains('hidden')) return;
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    drop.classList.remove('over');
+    const files = await entriesFrom(e.dataTransfer);
+    if (files.length) xProcessFiles(files);
+  });
+
+  // 参数变化后重算（复用已读入的坐标；RSM / 极图文件由 RSM 模块独立管理，保持不动）
   ['#xBg', '#xFit', '#xWin', '#xRes', '#xMode'].forEach((sel) => {
     $x(sel).addEventListener('change', async () => {
       if (!xstate.items.length) return;
-      const cache = xstate.items.map((i) => ({ ...i }));
       xOpts();
       if (xstate.mode !== 'auto') xstate.modeDecision = xstate.mode;
+      const cache = xstate.items.map((i) => ({ ...i }));
+      if (!cache.some((it) => !it.rsm)) { xRenderAll([]); return; }
       xstate.items = [];
+      xstate.rsmExports = null;
       xsetProgress(0.2, '按新参数重算…');
       for (let k = 0; k < cache.length; k++) {
         const it = cache[k];
+        if (it.rsm) { xstate.items.push(it); continue; }
         xsetProgress(0.2 + k / cache.length * 0.7, `(${k + 1}/${cache.length}) ${it.file}`);
         await xtick();
         const m = xstate.mode === 'auto'
@@ -25616,6 +25988,2805 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
+</script>
+
+<script>
+(function(){
+/* ============================================================
+ * RSM / 极图模块（由 RSM_analyzer.html 合并进 index.html）
+ * 整段包进 IIFE：内部函数名（parseXRDML / fmt / clamp / S ...）不污染 XRD / AFM / d33 / εr 作用域；
+ * DOM id 统一加 rsm- 前缀，class 统一加 rsm- 前缀并在 CSS 中限定 #xRsm。
+ * ============================================================ */
+const $id = (id) => document.getElementById('rsm-' + id);
+"use strict";
+/* ============================================================
+ *  基础常数 / 工具
+ * ============================================================ */
+const PALETTE = ['#e6194b','#f97316','#8e44ad','#0b9a6d','#1f6feb','#a16207'];
+const GEOM_NAME = {
+  coupled: '耦合 Ω-2θ 扫描',
+  fixed_omega: '固定 Ω，扫描 2θ',
+  fixed_2theta: '固定 2θ，扫描 Ω',
+  table: '三列文本表格（Ω, 2θ, Counts）'
+};
+
+function linspace(a, b, n){
+  const out = new Array(n);
+  if(n === 1){ out[0] = a; return out; }
+  const d = (b - a) / (n - 1);
+  for(let i = 0; i < n; i++) out[i] = a + d * i;
+  return out;
+}
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function fmt(v, d){ return (v === null || v === undefined || !isFinite(v)) ? '—' : Number(v).toFixed(d); }
+function percentile(arr, p){
+  const a = arr.filter(isFinite).slice().sort((x, y) => x - y);
+  if(!a.length) return NaN;
+  const idx = clamp((a.length - 1) * p, 0, a.length - 1);
+  const lo = Math.floor(idx), hi = Math.ceil(idx);
+  return a[lo] + (a[hi] - a[lo]) * (idx - lo);
+}
+function niceTicks(min, max, count = 6){
+  const span = max - min;
+  if(!(span > 0)) return { vals: [min], step: span || 1 };
+  const raw = span / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  let step;
+  if(norm < 1.5) step = mag;
+  else if(norm < 3) step = 2 * mag;
+  else if(norm < 7) step = 5 * mag;
+  else step = 10 * mag;
+  const start = Math.ceil((min - 1e-9) / step) * step;
+  const vals = [];
+  for(let v = start; v <= max + step * 1e-6; v += step){
+    const vv = Math.round(v / step) * step;
+    if(vv >= min - step * 1e-6 && vv <= max + step * 1e-6) vals.push(vv);
+  }
+  return { vals, step };
+}
+function tickDecimals(step){
+  if(!(step > 0)) return 2;
+  return Math.max(0, Math.min(5, -Math.floor(Math.log10(step) + 1e-9)));
+}
+function qFromAngles(omegaDeg, ttDeg, lam){
+  const k = 2 * Math.PI / lam;
+  const w = omegaDeg * Math.PI / 180;
+  const t = ttDeg * Math.PI / 180;
+  const sgn = (typeof S !== 'undefined' && S.flipQx) ? -1 : 1;
+  return [
+    sgn * k * (Math.cos(w) - Math.cos(t - w)),
+    k * (Math.sin(w) + Math.sin(t - w))
+  ];
+}
+
+/* ============================================================
+ *  XRDML 解析
+ * ============================================================ */
+function parseXRDML(text){
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  const pe = doc.getElementsByTagName('parsererror');
+  if(pe && pe.length) throw new Error('XML 解析失败：' + pe[0].textContent.slice(0, 200));
+  const all = (name, root = doc) => Array.from(root.getElementsByTagNameNS('*', name));
+  const txt = el => el ? el.textContent.trim() : '';
+
+  const kEl = all('kAlpha1')[0];
+  const lambda = kEl ? parseFloat(txt(kEl)) : 1.540598;
+  if(!(lambda > 0)) throw new Error('无法读取波长 kAlpha1');
+
+  const entries = all('entry').map(txt);
+  let calibTT = 0, program = '', diffractometer = '', stage = '';
+  for(const e of entries){
+    let m;
+    if((m = e.match(/Fine Calibration Offset for 2Theta\s*=\s*([-+]?[0-9.]+)/i))) calibTT = parseFloat(m[1]);
+    if((m = e.match(/Measurement program\s*=\s*([^;]+?\.xrdmp)/i))) program = m[1].trim();
+    if((m = e.match(/Diffractometer system\s*=\s*(.+)$/i))) diffractometer = m[1].trim();
+    if((m = e.match(/Sample stage\s*=\s*([^;]+)/i))) stage = m[1].trim();
+  }
+  let sampleOffW = 0, sampleOffT = 0;
+  const so = all('sampleOffset')[0];
+  if(so){
+    for(const p of all('position', so)){
+      const ax = p.getAttribute('axis');
+      const v = parseFloat(txt(p));
+      if(ax === 'Omega') sampleOffW = v;
+      if(ax === '2Theta') sampleOffT = v;
+    }
+  }
+  const meas = all('xrdMeasurement')[0];
+  const measurementType = meas ? (meas.getAttribute('measurementType') || '') : '';
+  const monoEl = all('monochromator')[0];
+  const monoName = monoEl ? (monoEl.getAttribute('name') || '') : '';
+
+  const scans = [];
+  let hkl = null, material = '', cell = null, geom = null, countingTime = null;
+  const blocks = all('scan');
+  if(!blocks.length) throw new Error('文件中没有 <scan> 数据块');
+
+  for(let bi = 0; bi < blocks.length; bi++){
+    const b = blocks[bi];
+    const pos = {};
+    for(const p of all('positions', b)){
+      const axis = p.getAttribute('axis');
+      const sp = all('startPosition', p)[0];
+      const ep = all('endPosition', p)[0];
+      const cp = all('commonPosition', p)[0];
+      pos[axis] = {
+        start: sp ? parseFloat(txt(sp)) : null,
+        end: ep ? parseFloat(txt(ep)) : null,
+        common: cp ? parseFloat(txt(cp)) : null
+      };
+    }
+    const cEl = all('counts', b)[0];
+    if(!cEl) continue;
+    const counts = txt(cEl).split(/\s+/).filter(Boolean).map(Number).filter(Number.isFinite);
+    if(counts.length < 2) continue;
+    const n = counts.length;
+    const o = pos.Omega, t = pos['2Theta'];
+    const isRange = a => a && a.start !== null && a.end !== null && Math.abs(a.end - a.start) > 0;
+    let omega, tt, g;
+    if(isRange(o) && isRange(t)){
+      omega = linspace(o.start, o.end, n);
+      tt = linspace(t.start, t.end, n);
+      g = 'coupled';
+    } else if((o && o.common !== null) && isRange(t)){
+      omega = new Array(n).fill(o.common);
+      tt = linspace(t.start, t.end, n);
+      g = 'fixed_omega';
+    } else if((t && t.common !== null) && isRange(o)){
+      tt = new Array(n).fill(t.common);
+      omega = linspace(o.start, o.end, n);
+      g = 'fixed_2theta';
+    } else {
+      continue;
+    }
+    if(!geom) geom = g;
+    if(!countingTime){
+      const ct = all('commonCountingTime', b)[0];
+      if(ct) countingTime = parseFloat(txt(ct));
+    }
+    if(bi === 0 || !hkl){
+      const rf = all('reflection', b)[0];
+      if(rf){
+        material = txt(all('material', rf)[0]);
+        const hklEl = all('hkl', rf)[0];
+        if(hklEl){
+          hkl = {
+            h: parseInt(txt(all('h', hklEl)[0]) || '0', 10),
+            k: parseInt(txt(all('k', hklEl)[0]) || '0', 10),
+            l: parseInt(txt(all('l', hklEl)[0]) || '0', 10)
+          };
+        }
+        const uc = all('unitCell', rf)[0];
+        if(uc){
+          cell = {
+            a: parseFloat(txt(all('a', uc)[0])),
+            b: parseFloat(txt(all('b', uc)[0])),
+            c: parseFloat(txt(all('c', uc)[0]))
+          };
+        }
+      }
+    }
+    scans.push({ omega, tt, counts });
+  }
+  if(!scans.length) throw new Error('未能从文件中解析出有效的 RSM 扫描数据');
+
+  return {
+    mode: 'rsm',
+    lambda,
+    meta: {
+      calibTT, sampleOffW, sampleOffT,
+      offsets: { omega: sampleOffW || 0, tt: calibTT || 0 },
+      program, diffractometer, stage, measurementType, countingTime, mono: monoName,
+      hkl, material, cell, geom: geom || 'coupled',
+      nScans: scans.length
+    },
+    scans
+  };
+}
+
+/* ============================================================
+ *  三列文本表格输入（兼容旧脚本 *.txt / *.csv / *.dat）
+ * ============================================================ */
+function parseTableText(content){
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim())
+    .filter(l => l && !l.startsWith('#'));
+  if(lines.length < 3) throw new Error('文本数据行数不足');
+  const split = l => l.split(/[\s,;\t]+/).filter(Boolean);
+  const isNum = t => isFinite(parseFloat(t));
+  let header = null, start = 0;
+  const first = split(lines[0]);
+  if(!(first.length >= 3 && first.slice(0, 3).every(isNum))){
+    header = first.map(t => t.toLowerCase());
+    start = 1;
+  }
+  let io = 0, it = 1, ic = 2;
+  if(header){
+    const find = (...keys) => header.findIndex(h => keys.some(k => h.includes(k)));
+    const o = find('omega', 'ω'); const t = find('2theta', '2θ', 'twotheta', 'tth'); const c = find('count', 'intens', 'cps');
+    if(o >= 0) io = o;
+    if(t >= 0) it = t;
+    if(c >= 0) ic = c;
+  }
+  const omega = [], tt = [], counts = [];
+  for(let i = start; i < lines.length; i++){
+    const p = split(lines[i]);
+    if(p.length <= Math.max(io, it, ic)) continue;
+    const o = parseFloat(p[io]), t = parseFloat(p[it]), c = parseFloat(p[ic]);
+    if(isFinite(o) && isFinite(t) && isFinite(c)){ omega.push(o); tt.push(t); counts.push(c); }
+  }
+  if(counts.length < 3) throw new Error('未能从文本中解析出 Omega / 2Theta / Counts 三列数据');
+  const meta = {
+    calibTT: 0, sampleOffW: 0, sampleOffT: 0, offsets: { omega: 0, tt: 0 },
+    program: '', diffractometer: '', stage: '', measurementType: '文本表格 (Omega, 2Theta, Counts)',
+    countingTime: null, mono: '', hkl: null, material: '', cell: null, geom: 'table', nScans: 1
+  };
+  return { mode: 'rsm', lambda: 1.540598, meta, scans: [{ omega, tt, counts }] };
+}
+
+/* ============================================================
+ *  极图 (Pole Figure) 解析
+ * ============================================================ */
+function parsePoleXRDML(text){
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  const pe = doc.getElementsByTagName('parsererror');
+  if(pe && pe.length) throw new Error('XML 解析失败：' + pe[0].textContent.slice(0, 200));
+  const all = (name, root = doc) => Array.from(root.getElementsByTagNameNS('*', name));
+  const txt = el => el ? el.textContent.trim() : '';
+  const kEl = all('kAlpha1')[0];
+  const lambda = kEl ? parseFloat(txt(kEl)) : 1.540598;
+  const entries = all('entry').map(txt);
+  let program = '', diffractometer = '', stage = '';
+  for(const e of entries){
+    let m;
+    if((m = e.match(/Measurement program\s*=\s*([^;]+?\.xrdmp)/i))) program = m[1].trim();
+    if((m = e.match(/Diffractometer system\s*=\s*(.+)$/i))) diffractometer = m[1].trim();
+    if((m = e.match(/Sample stage\s*=\s*([^;]+)/i))) stage = m[1].trim();
+  }
+  const monoEl = all('monochromator')[0];
+  const monoName = monoEl ? (monoEl.getAttribute('name') || '') : '';
+  const meas = all('xrdMeasurement')[0];
+  const measurementType = meas ? (meas.getAttribute('measurementType') || '') : '';
+  const chiAll = [], phiAll = [], countsAll = [];
+  let hkl = null, material = '', cell = null, geom = 'pole', countingTime = null;
+  const blocks = all('scan');
+  if(!blocks.length) throw new Error('文件中没有 <scan> 极图数据块');
+  for(let bi = 0; bi < blocks.length; bi++){
+    const b = blocks[bi];
+    const pos = {};
+    for(const p of all('positions', b)){
+      const axis = p.getAttribute('axis');
+      const sp = all('startPosition', p)[0], ep = all('endPosition', p)[0], cp = all('commonPosition', p)[0];
+      pos[axis] = {
+        start: sp ? parseFloat(txt(sp)) : null,
+        end: ep ? parseFloat(txt(ep)) : null,
+        common: cp ? parseFloat(txt(cp)) : null
+      };
+    }
+    const cEl = all('counts', b)[0];
+    if(!cEl) continue;
+    const counts = txt(cEl).split(/\s+/).filter(Boolean).map(Number).filter(Number.isFinite);
+    const n = counts.length;
+    if(n < 2) continue;
+    const axisVals = (a) => {
+      if(!a) return null;
+      if(a.start !== null && a.end !== null && Math.abs(a.end - a.start) > 1e-9) return linspace(a.start, a.end, n);
+      if(a.common !== null) return new Array(n).fill(a.common);
+      return null;
+    };
+    const chi = axisVals(pos.Chi), phi = axisVals(pos.Phi);
+    if(!chi || !phi) continue;
+    if(bi === 0 && !hkl){
+      const rf = all('reflection', b)[0];
+      if(rf){
+        material = txt(all('material', rf)[0]);
+        const hklEl = all('hkl', rf)[0];
+        if(hklEl) hkl = {
+          h: parseInt(txt(all('h', hklEl)[0]) || '0', 10),
+          k: parseInt(txt(all('k', hklEl)[0]) || '0', 10),
+          l: parseInt(txt(all('l', hklEl)[0]) || '0', 10)
+        };
+        const uc = all('unitCell', rf)[0];
+        if(uc) cell = { a: parseFloat(txt(all('a', uc)[0])), b: parseFloat(txt(all('b', uc)[0])), c: parseFloat(txt(all('c', uc)[0])) };
+      }
+    }
+    if(!countingTime){
+      const ct = all('commonCountingTime', b)[0];
+      if(ct) countingTime = parseFloat(txt(ct));
+    }
+    for(let i = 0; i < n; i++){
+      chiAll.push(chi[i]); phiAll.push(phi[i]); countsAll.push(counts[i]);
+    }
+  }
+  if(!countsAll.length) throw new Error('未能从文件中解析出有效极图 (Chi / Phi) 数据');
+  const meta = {
+    calibTT: 0, sampleOffW: 0, sampleOffT: 0, offsets: { omega: 0, tt: 0 },
+    program, diffractometer, stage, measurementType, countingTime, mono: monoName,
+    hkl, material, cell, geom: 'pole', nScans: blocks.length
+  };
+  return {
+    mode: 'pole', lambda, meta,
+    pole: { chi: chiAll, phi: phiAll, counts: countsAll }
+  };
+}
+
+/* ============================================================
+ *  偏移预处理 & 网格构建
+ * ============================================================ */
+function prepareScans(useCorr, off){
+  const dw = useCorr ? off.omega : 0;
+  const dt = useCorr ? off.tt : 0;
+  return S.scans.map(sc => ({
+    omega: sc.omega.map(v => v + dw),
+    tt: sc.tt.map(v => v + dt),
+    counts: sc.counts
+  }));
+}
+
+function dilateFill(vals, nx, ny, isFiniteArr, passes){
+  let cur = vals;
+  for(let p = 0; p < passes; p++){
+    let changed = false;
+    const nxt = cur.slice();
+    for(let iy = 0; iy < ny; iy++){
+      for(let ix = 0; ix < nx; ix++){
+        const idx = iy * nx + ix;
+        if(isFinite(cur[idx])) continue;
+        let s = 0, c = 0;
+        for(let dy = -1; dy <= 1; dy++){
+          for(let dx = -1; dx <= 1; dx++){
+            if(!dx && !dy) continue;
+            const jx = ix + dx, jy = iy + dy;
+            if(jx < 0 || jy < 0 || jx >= nx || jy >= ny) continue;
+            const v = cur[jy * nx + jx];
+            if(isFinite(v)){ s += v; c++; }
+          }
+        }
+        if(c > 0){ nxt[idx] = s / c; changed = true; }
+      }
+    }
+    cur = nxt;
+    if(!changed) break;
+  }
+  return cur;
+}
+
+function smoothGridValues(vals, nx, ny, passes = 1){
+  let cur = vals;
+  const kernel = [1, 2, 1];
+  for(let p = 0; p < passes; p++){
+    const nxt = new Float64Array(vals.length);
+    for(let iy = 0; iy < ny; iy++){
+      for(let ix = 0; ix < nx; ix++){
+        const idx = iy * nx + ix;
+        if(!isFinite(cur[idx])){ nxt[idx] = NaN; continue; }
+        let s = 0, wsum = 0;
+        for(let dy = -1; dy <= 1; dy++){
+          const jy = iy + dy;
+          if(jy < 0 || jy >= ny) continue;
+          for(let dx = -1; dx <= 1; dx++){
+            const jx = ix + dx;
+            if(jx < 0 || jx >= nx) continue;
+            const v = cur[jy * nx + jx];
+            if(!isFinite(v)) continue;
+            const w = kernel[dx + 1] * kernel[dy + 1];
+            s += v * w; wsum += w;
+          }
+        }
+        nxt[idx] = wsum > 0 ? s / wsum : cur[idx];
+      }
+    }
+    cur = nxt;
+  }
+  return cur;
+}
+
+function buildAngleGrid(prep, geom){
+  const nScan = prep.length;
+  const npts = prep[0].counts.length;
+  let sameLen = prep.every(s => s.counts.length === npts);
+
+  // ---- 快路径：耦合扫描且各条 2θ 轴一致 ----
+  if(geom === 'coupled' && sameLen){
+    const tt0 = prep[0].tt;
+    let sameTT = prep.every(s => {
+      for(let i = 0; i < npts; i++) if(Math.abs(s.tt[i] - tt0[i]) > 5e-4) return false;
+      return true;
+    });
+    if(sameTT){
+      const rev = tt0[npts - 1] < tt0[0];
+      const tt = tt0.slice();
+      if(rev) tt.reverse();
+      let omin = Infinity, omax = -Infinity, dmin = Infinity;
+      for(const s of prep){
+        for(let i = 0; i < npts; i++){
+          const v = s.omega[i];
+          if(v < omin) omin = v;
+          if(v > omax) omax = v;
+          if(i > 0){
+            const d = Math.abs(s.omega[i] - s.omega[i - 1]);
+            if(d > 1e-9 && d < dmin) dmin = d;
+          }
+        }
+      }
+      if(isFinite(dmin) && omax > omin){
+        const nx = Math.max(2, Math.round((omax - omin) / dmin) + 1);
+        const dx = (omax - omin) / (nx - 1);
+        const ny = npts;
+        const dy = ny > 1 ? (tt[ny - 1] - tt[0]) / (ny - 1) : 1;
+        const vals = new Float64Array(nx * ny).fill(NaN);
+        const omRow = new Float64Array(nScan);
+        const cRow = new Float64Array(nScan);
+        const order = new Array(nScan);
+        for(let j = 0; j < npts; j++){
+          const jj = rev ? (npts - 1 - j) : j;
+          for(let s = 0; s < nScan; s++){
+            omRow[s] = prep[s].omega[jj];
+            cRow[s] = prep[s].counts[jj];
+            order[s] = s;
+          }
+          order.sort((a, b) => omRow[a] - omRow[b]);
+          // 排序后可能同 omega，做合并平均
+          const xs = [], ys = [];
+          for(const s of order){
+            if(xs.length && Math.abs(omRow[s] - xs[xs.length - 1]) < 1e-7){
+              ys[ys.length - 1] = (ys[ys.length - 1] + cRow[s]) / 2;
+            } else { xs.push(omRow[s]); ys.push(cRow[s]); }
+          }
+          let seg = 0;
+          for(let k = 0; k < nx; k++){
+            const x = omin + k * dx;
+            if(x < xs[0] - 1e-9 || x > xs[xs.length - 1] + 1e-9){ vals[j * nx + k] = NaN; continue; }
+            while(seg < xs.length - 2 && xs[seg + 1] < x) seg++;
+            if(seg >= xs.length - 1){ vals[j * nx + k] = ys[ys.length - 1]; continue; }
+            const x0 = xs[seg], x1 = xs[seg + 1];
+            const t = x1 > x0 ? (x - x0) / (x1 - x0) : 0;
+            vals[j * nx + k] = ys[seg] + (ys[seg + 1] - ys[seg]) * t;
+          }
+        }
+        return { nx, ny, x0: omin, dx, y0: tt[0], dy, vals, kind: 'omega2theta' };
+      }
+    }
+  }
+
+  // ---- 固定 Ω、扫描 2θ 的快路径：x=ω（各 scan 中心），y=2θ ----
+  if(geom === 'fixed_omega' && sameLen){
+    let oCenters = [];
+    for(const s of prep){
+      let m = 0; for(let i = 0; i < npts; i++) m += s.omega[i];
+      oCenters.push(m / npts);
+    }
+    // 统一 2θ 轴
+    const ttMin = Math.min(...prep.map(s => Math.min(...s.tt)));
+    const ttMax = Math.max(...prep.map(s => Math.max(...s.tt)));
+    const ttRef = prep[0].tt;
+    let tt = ttRef.slice();
+    const rev0 = tt[npts - 1] < tt[0];
+    if(rev0) tt.reverse();
+    let sameTT = prep.every(s => {
+      for(let i = 0; i < npts; i++) if(Math.abs(s.tt[i] - tt0check(s, rev0, i)) > 5e-4) return false;
+      return true;
+    });
+    function tt0check(s, rev, i){ return s.tt[rev ? (npts - 1 - i) : i]; }
+    if(!sameTT) tt = linspace(ttMin, ttMax, npts);
+    const nx = nScan;
+    const ny = npts;
+    const omMin = Math.min(...oCenters), omMax = Math.max(...oCenters);
+    const dx = nx > 1 ? (omMax - omMin) / (nx - 1) : 1;
+    const dy = ny > 1 ? (tt[ny - 1] - tt[0]) / (ny - 1) : 1;
+    const vals = new Float64Array(nx * ny).fill(NaN);
+    for(let ix = 0; ix < nx; ix++){
+      const s = prep[ix];
+      const ttS = s.tt.slice();
+      const cS = s.counts.slice();
+      let rev = ttS[ttS.length - 1] < ttS[0];
+      if(rev){ ttS.reverse(); cS.reverse(); }
+      for(let iy = 0; iy < ny; iy++){
+        const y = tt[iy];
+        if(y < ttS[0] - 1e-9 || y > ttS[ttS.length - 1] + 1e-9) continue;
+        // ttS 均匀，直接线性插值
+        const f = (y - ttS[0]) / (ttS[ttS.length - 1] - ttS[0]) * (ttS.length - 1);
+        const i0 = Math.floor(f), t = f - i0;
+        const v = i0 >= ttS.length - 1 ? cS[ttS.length - 1] : cS[i0] + (cS[i0 + 1] - cS[i0]) * t;
+        vals[iy * nx + ix] = v;
+      }
+    }
+    return { nx, ny, x0: omMin, dx, y0: tt[0], dy, vals, kind: 'omega2theta' };
+  }
+
+  // ---- 通用散点网格化兜底 ----
+  const nx = 280, ny = 280;
+  let omin = Infinity, omax = -Infinity, tmin = Infinity, tmax = -Infinity;
+  for(const s of prep){
+    for(let i = 0; i < s.counts.length; i++){
+      const o = s.omega[i], t = s.tt[i];
+      if(o < omin) omin = o; if(o > omax) omax = o;
+      if(t < tmin) tmin = t; if(t > tmax) tmax = t;
+    }
+  }
+  const dx = Math.max(omax - omin, 1e-3) / (nx - 1), dy = Math.max(tmax - tmin, 1e-3) / (ny - 1);
+  const sums = new Float64Array(nx * ny), wts = new Float64Array(nx * ny);
+  for(const s of prep){
+    for(let i = 0; i < s.counts.length; i++){
+      const ix = clamp(Math.round((s.omega[i] - omin) / dx), 0, nx - 1);
+      const iy = clamp(Math.round((s.tt[i] - tmin) / dy), 0, ny - 1);
+      const idx = iy * nx + ix;
+      sums[idx] += s.counts[i]; wts[idx] += 1;
+    }
+  }
+  let vals = new Float64Array(nx * ny).fill(NaN);
+  for(let i = 0; i < vals.length; i++) if(wts[i] > 0) vals[i] = sums[i] / wts[i];
+  vals = dilateFill(vals, nx, ny, isFinite, 3);
+  vals = smoothGridValues(vals, nx, ny, 1);
+  return { nx, ny, x0: omin, dx, y0: tmin, dy, vals, kind: 'omega2theta' };
+}
+
+function buildQGrid(prep, lam){
+  const nx = 150, ny = 240;
+  let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+  const cache = [];
+  for(const s of prep){
+    const n = s.counts.length;
+    for(let i = 0; i < n; i++){
+      const [qx, qz] = qFromAngles(s.omega[i], s.tt[i], lam);
+      cache.push(qx, qz, s.counts[i]);
+      if(qx < xmin) xmin = qx; if(qx > xmax) xmax = qx;
+      if(qz < ymin) ymin = qz; if(qz > ymax) ymax = qz;
+    }
+  }
+  const dx = Math.max(xmax - xmin, 1e-4) / (nx - 1), dy = Math.max(ymax - ymin, 1e-4) / (ny - 1);
+  const sums = new Float64Array(nx * ny), wts = new Float64Array(nx * ny);
+  const R = 2, RZ = 1;
+  for(let p = 0; p < cache.length; p += 3){
+    const qx = cache[p], qz = cache[p + 1], c = cache[p + 2];
+    const gx = Math.round((qx - xmin) / dx), gy = Math.round((qz - ymin) / dy);
+    for(let di = -R; di <= R; di++){
+      const jx = gx + di;
+      if(jx < 0 || jx >= nx) continue;
+      const wx = Math.exp(-(di * di) / (1.25 * 1.25));
+      for(let dj = -RZ; dj <= RZ; dj++){
+        const jy = gy + dj;
+        if(jy < 0 || jy >= ny) continue;
+        const w = wx * Math.exp(-(dj * dj) / (0.85 * 0.85));
+        const idx = jy * nx + jx;
+        sums[idx] += c * w; wts[idx] += w;
+      }
+    }
+  }
+  let vals = new Float64Array(nx * ny).fill(NaN);
+  for(let i = 0; i < vals.length; i++) if(wts[i] > 1e-9) vals[i] = sums[i] / wts[i];
+  vals = dilateFill(vals, nx, ny, isFinite, 3);
+  vals = smoothGridValues(vals, nx, ny, 1);
+  return { nx, ny, x0: xmin, dx, y0: ymin, dy, vals, kind: 'qxqz' };
+}
+
+/* ============================================================
+ *  切线提取 & 峰检测 & 伪 Voigt 拟合
+ * ============================================================ */
+function sampleGridRowAtY(g, yCut){
+  const xs = new Array(g.nx), ys = new Array(g.nx);
+  const fy = (yCut - g.y0) / g.dy;
+  let iy = Math.floor(fy), ty = fy - iy;
+  if(iy < 0){ iy = 0; ty = 0; }
+  if(iy > g.ny - 2){ iy = Math.max(0, g.ny - 2); ty = (g.ny === 1) ? 0 : clamp(fy - (g.ny - 1), 0, 1); if(g.ny === 1){ iy = 0; ty = 0; } }
+  for(let ix = 0; ix < g.nx; ix++){
+    xs[ix] = g.x0 + ix * g.dx;
+    const j0 = iy, j1 = Math.min(g.ny - 1, iy + 1);
+    const v0 = g.vals[j0 * g.nx + ix], v1 = g.vals[j1 * g.nx + ix];
+    let v;
+    if(isFinite(v0) && isFinite(v1)) v = v0 + (v1 - v0) * ty;
+    else if(isFinite(v0)) v = v0;
+    else if(isFinite(v1)) v = v1;
+    else v = NaN;
+    ys[ix] = v;
+  }
+  return { x: xs, y: ys };
+}
+
+function sampleGridColAtX(g, xCut){
+  const ys = new Array(g.ny), vs = new Array(g.ny);
+  const fx = (xCut - g.x0) / g.dx;
+  let ix = Math.floor(fx), tx = fx - ix;
+  if(ix < 0){ ix = 0; tx = 0; }
+  if(ix > g.nx - 2){ ix = Math.max(0, g.nx - 2); tx = clamp(fx - (g.nx - 1), 0, 1); }
+  for(let iy = 0; iy < g.ny; iy++){
+    ys[iy] = g.y0 + iy * g.dy;
+    const i0 = ix, i1 = Math.min(g.nx - 1, ix + 1);
+    const v0 = g.vals[iy * g.nx + i0], v1 = g.vals[iy * g.nx + i1];
+    let v;
+    if(isFinite(v0) && isFinite(v1)) v = v0 + (v1 - v0) * tx;
+    else if(isFinite(v0)) v = v0;
+    else if(isFinite(v1)) v = v1;
+    else v = NaN;
+    vs[iy] = v;
+  }
+  return { x: ys, y: vs };
+}
+
+function smooth1D(y, kernel){
+  const n = y.length, out = new Array(n);
+  const half = Math.floor(kernel.length / 2);
+  for(let i = 0; i < n; i++){
+    let s = 0, w = 0;
+    for(let k = -half; k <= half; k++){
+      const j = i + k;
+      if(j < 0 || j >= n) continue;
+      const v = y[j];
+      if(!isFinite(v)) continue;
+      const wt = kernel[k + half];
+      s += v * wt; w += wt;
+    }
+    out[i] = w > 0 ? s / w : NaN;
+  }
+  return out;
+}
+
+function solveLinear(Ain, bin){
+  const n = bin.length;
+  const A = Ain.map(r => r.slice());
+  const b = bin.slice();
+  for(let i = 0; i < n; i++){
+    let piv = i;
+    for(let r = i + 1; r < n; r++) if(Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+    if(Math.abs(A[piv][i]) < 1e-14) return null;
+    const tmpA = A[i]; A[i] = A[piv]; A[piv] = tmpA;
+    const tb = b[i]; b[i] = b[piv]; b[piv] = tb;
+    for(let r = i + 1; r < n; r++){
+      const f = A[r][i] / A[i][i];
+      if(!f) continue;
+      for(let c = i; c < n; c++) A[r][c] -= f * A[i][c];
+      b[r] -= f * b[i];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for(let i = n - 1; i >= 0; i--){
+    let s = b[i];
+    for(let c = i + 1; c < n; c++) s -= A[i][c] * x[c];
+    x[i] = s / A[i][i];
+  }
+  return x;
+}
+
+function invertMat(Ain){
+  const n = Ain.length;
+  const A = Ain.map((r, i) => r.concat(Array.from({ length: n }, (_, j) => i === j ? 1 : 0)));
+  for(let i = 0; i < n; i++){
+    let piv = i;
+    for(let r = i + 1; r < n; r++) if(Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+    if(Math.abs(A[piv][i]) < 1e-18) return null;
+    const tmp = A[i]; A[i] = A[piv]; A[piv] = tmp;
+    const div = A[i][i];
+    for(let c = 0; c < 2 * n; c++) A[i][c] /= div;
+    for(let r = 0; r < n; r++){
+      if(r === i) continue;
+      const f = A[r][i];
+      if(!f) continue;
+      for(let c = 0; c < 2 * n; c++) A[r][c] -= f * A[i][c];
+    }
+  }
+  return A.map(r => r.slice(n));
+}
+
+function pvModel(p, x, xc){
+  const b0 = p[0], b1 = p[1], A = p[2], x0 = p[3], w = Math.max(p[4], 1e-6), eta = clamp(p[5], 0, 1);
+  const u = (x - x0) / w;
+  const G = Math.exp(-Math.LN2 * 4 * u * u);
+  const L = 1 / (1 + 4 * u * u);
+  return b0 + b1 * (x - xc) + A * (eta * L + (1 - eta) * G);
+}
+
+function fitPseudoVoigt(x, y, idx0){
+  const n = x.length;
+  if(n < 7) return null;
+  const xc = x[idx0];
+  let ymin = Infinity, ymax = -Infinity;
+  for(let i = 0; i < n; i++){
+    if(!isFinite(y[i])) return null;
+    if(y[i] < ymin) ymin = y[i];
+    if(y[i] > ymax) ymax = y[i];
+  }
+  if(ymax - ymin <= 0) return null;
+  // 半高宽初值
+  const sm = smooth1D(y, [1, 2, 3, 2, 1]);
+  const half = ymin + (ymax - ymin) * 0.5;
+  let il = idx0, ir = idx0;
+  while(il > 0 && sm[il] > half) il--;
+  while(ir < n - 1 && sm[ir] > half) ir++;
+  let wInit = Math.max(4 * Math.abs(x[1] - x[0]), x[ir] - x[il]);
+  if(!(wInit > 0)) wInit = 4 * Math.abs(x[1] - x[0]);
+  let p = [Math.max(0, ymin), 0, ymax - ymin, xc, wInit, 0.35];
+  const np = 6;
+  const steps = [1e-4 * Math.max(1, Math.abs(p[0])), 1e-4 * Math.max(1, Math.abs(p[1])) + 1e-6,
+                 1e-4 * Math.max(1, Math.abs(p[2])), 1e-5, 1e-5, 1e-5];
+  const evalSSE = pp => {
+    let s = 0;
+    for(let i = 0; i < n; i++){
+      const r = y[i] - pvModel(pp, x[i], xc);
+      s += r * r;
+    }
+    return s;
+  };
+  let sse = evalSSE(p);
+  let lambda = 1e-2;
+  for(let iter = 0; iter < 180; iter++){
+    // 数值雅可比
+    const J = [];
+    for(let i = 0; i < n; i++){
+      const row = new Array(np);
+      for(let j = 0; j < np; j++){
+        const h = steps[j];
+        const p1 = p.slice(), p2 = p.slice();
+        p1[j] += h; p2[j] -= h;
+        row[j] = (pvModel(p1, x[i], xc) - pvModel(p2, x[i], xc)) / (2 * h);
+      }
+      J.push(row);
+    }
+    const JtJ = Array.from({ length: np }, () => new Array(np).fill(0));
+    const Jtr = new Array(np).fill(0);
+    for(let i = 0; i < n; i++){
+      const r = y[i] - pvModel(p, x[i], xc);
+      const row = J[i];
+      for(let a = 0; a < np; a++){
+        Jtr[a] += row[a] * r;
+        for(let b = a; b < np; b++) JtJ[a][b] += row[a] * row[b];
+      }
+    }
+    for(let a = 0; a < np; a++) for(let b = 0; b < a; b++) JtJ[a][b] = JtJ[b][a];
+    let accepted = false, pNew = null, sseNew = sse;
+    for(let tryL = 0; tryL < 10; tryL++){
+      const A = JtJ.map((row, a) => row.map((v, b) => a === b ? v * (1 + lambda) + 1e-12 : v));
+      const delta = solveLinear(A, Jtr);
+      if(!delta){ lambda *= 5; continue; }
+      const pp = p.map((v, j) => v + delta[j]);
+      pp[0] = Math.max(0, pp[0]);
+      pp[2] = Math.max(0, pp[2]);
+      pp[4] = Math.max(1e-5, pp[4]);
+      pp[5] = clamp(pp[5], 0, 1);
+      // 限制峰位不要跑出窗口
+      const span = x[n - 1] - x[0];
+      pp[3] = clamp(pp[3], x[0] - 0.05 * span, x[n - 1] + 0.05 * span);
+      const s2 = evalSSE(pp);
+      if(s2 < sse){
+        pNew = pp; sseNew = s2; accepted = true; lambda = Math.max(1e-7, lambda * 0.35);
+        break;
+      } else {
+        lambda *= 5;
+      }
+    }
+    if(!accepted) break;
+    const rel = (sse - sseNew) / Math.max(sse, 1e-12);
+    p = pNew; sse = sseNew;
+    if(rel < 1e-9) break;
+  }
+  // 协方差与误差
+  let fwhmErr = NaN;
+  const J = [];
+  for(let i = 0; i < n; i++){
+    const row = new Array(np);
+    for(let j = 0; j < np; j++){
+      const h = steps[j];
+      const p1 = p.slice(), p2 = p.slice();
+      p1[j] += h; p2[j] -= h;
+      row[j] = (pvModel(p1, x[i], xc) - pvModel(p2, x[i], xc)) / (2 * h);
+    }
+    J.push(row);
+  }
+  const JtJ = Array.from({ length: np }, () => new Array(np).fill(0));
+  let sst = 0, mean = 0;
+  for(let i = 0; i < n; i++) mean += y[i];
+  mean /= n;
+  for(let i = 0; i < n; i++) sst += (y[i] - mean) * (y[i] - mean);
+  for(let i = 0; i < n; i++){
+    const row = J[i];
+    for(let a = 0; a < np; a++) for(let b = 0; b < np; b++) JtJ[a][b] += row[a] * row[b];
+  }
+  const inv = invertMat(JtJ);
+  if(inv && n > np){
+    const s2 = sse / (n - np);
+    const varF = Math.max(0, s2 * inv[4][4]);
+    fwhmErr = Math.sqrt(varF);
+  }
+  const r2 = sst > 0 ? 1 - sse / sst : NaN;
+  return { params: p, sse, r2, fwhmErr, b0: p[0], b1: p[1], A: p[2], x0: p[3], fwhm: p[4], eta: p[5] };
+}
+
+function detectAndFitPeaks(profile){
+  const x = profile.x, y = profile.y;
+  const n = x.length;
+  const sm = smooth1D(y, [1, 2, 3, 2, 1]);
+  const valid = y.filter(isFinite);
+  if(valid.length < 10) return { peaks: [], bg: 0, ymax: 0 };
+  const bg = percentile(valid, 0.15);
+  const ymax = Math.max(...valid);
+  const amp = ymax - bg;
+  if(!(amp > 0)) return { peaks: [], bg, ymax };
+  const thr = bg + 0.07 * amp;
+  const cands = [];
+  for(let i = 1; i < n - 1; i++){
+    if(!isFinite(y[i])) continue;
+    if(sm[i] >= sm[i - 1] && sm[i] > sm[i + 1] && sm[i] > thr) cands.push(i);
+  }
+  // 全局最大也加入候选（防止平台/噪声漏检）
+  let imax = 0;
+  for(let i = 0; i < n; i++) if(isFinite(y[i]) && y[i] > y[imax]) imax = i;
+  if(!cands.length || sm[imax] > thr) cands.push(imax);
+  // 按高度排序保留前 6 个，再按位置排序，合并过近候选
+  const uniq = Array.from(new Set(cands));
+  uniq.sort((a, b) => y[b] - y[a]);
+  let picked = [];
+  for(const idx of uniq){
+    if(picked.some(p => Math.abs(p - idx) <= 3)) continue;
+    picked.push(idx);
+    if(picked.length >= 6) break;
+  }
+  picked.sort((a, b) => a - b);
+
+  const dx = Math.abs(x[1] - x[0]);
+  const peaks = [];
+  for(let ci = 0; ci < picked.length; ci++){
+    const i0 = picked[ci];
+    const prev = ci > 0 ? picked[ci - 1] : -1;
+    const next = ci < picked.length - 1 ? picked[ci + 1] : n;
+    const midL = prev >= 0 ? Math.floor((prev + i0) / 2) : 0;
+    const midR = next < n ? Math.ceil((i0 + next) / 2) : n - 1;
+    let l = i0, r = i0;
+    const level = bg + 0.04 * amp;
+    while(l > midL && sm[l] > level && (i0 - l) < 60) l--;
+    while(r < midR && sm[r] > level && (r - i0) < 60) r++;
+    // 向两侧扩一点以纳入尾部
+    l = Math.max(midL, l - 2);
+    r = Math.min(midR, r + 2);
+    if(r - l < 8){ l = Math.max(0, i0 - 6); r = Math.min(n - 1, i0 + 6); }
+    if(r - l < 8) continue;
+    const xw = x.slice(l, r + 1), yw = y.slice(l, r + 1);
+    const fit = fitPseudoVoigt(xw, yw, i0 - l);
+    if(!fit) continue;
+    if(!(fit.A > 0.02 * amp)) continue;
+    const wSpan = xw[xw.length - 1] - xw[0];
+    if(!(fit.fwhm > 0.2 * dx) || fit.fwhm > 2.5 * wSpan) continue;
+    if(fit.x0 < xw[0] - 2 * dx || fit.x0 > xw[xw.length - 1] + 2 * dx) continue;
+    peaks.push({
+      xLo: xw[0], xHi: xw[xw.length - 1],
+      xArr: xw, fit,
+      center: fit.x0, fwhm: fit.fwhm, fwhmErr: fit.fwhmErr,
+      A: fit.A, eta: fit.eta, r2: fit.r2
+    });
+  }
+  peaks.sort((a, b) => b.A - a.A);
+  peaks.slice(0, 5).forEach((p, i) => { p.color = PALETTE[i % PALETTE.length]; });
+  return { peaks, bg, ymax };
+}
+
+/* ============================================================
+ *  应用状态
+ * ============================================================ */
+const S = {
+  fileName: '',
+  mode: 'rsm',
+  parsed: null,
+  scans: null,
+  pole: null,
+  poleGrid: null,
+  lambda: 1.540598,
+  meta: null,
+  useCorr: false,
+  offsets: { omega: 0, tt: 0 },
+  viewMode: 'full',
+  cmap: 'jet',
+  scale: 'log',
+  flipQx: false,
+  gridA: null,
+  gridQ: null,
+  view: null,
+  qview: null,
+  cutW: 0,
+  cutT: 0,
+  omegaCut: null,   // 固定 2θ=cutT 的 Ω 切线
+  ttCut: null,      // 固定 Ω=cutW 的 2θ 切线
+  layout: null
+};
+
+/* ============================================================
+ *  颜色映射
+ * ============================================================ */
+const CMAPS = {
+  jet: [[0,0,128],[0,0,255],[0,255,255],[255,255,0],[255,0,0],[128,0,0]],
+  viridis: [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]],
+  inferno: [[0,0,4],[87,16,110],[188,55,84],[249,142,9],[252,255,164]],
+  plasma: [[13,8,135],[126,3,168],[204,71,120],[248,149,64],[240,249,33]]
+};
+function applyCmap(name, t){
+  const stops = CMAPS[name] || CMAPS.jet;
+  t = clamp(t, 0, 1);
+  const seg = t * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(seg));
+  const f = seg - i;
+  const a = stops[i], b = stops[i + 1];
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * f),
+    Math.round(a[1] + (b[1] - a[1]) * f),
+    Math.round(a[2] + (b[2] - a[2]) * f)
+  ];
+}
+
+/* ============================================================
+ *  重算流程
+ * ============================================================ */
+function computeMainStats(){
+  let cs = [];
+  let maxC = -Infinity, minC = Infinity, maxPos = null;
+  let total = 0, zeros = 0;
+  for(const sc of S.scans){
+    for(let i = 0; i < sc.counts.length; i++){
+      const c = sc.counts[i];
+      total++; cs.push(c);
+      if(c > maxC){ maxC = c; maxPos = { omega: sc.omega[i], tt: sc.tt[i] }; }
+      if(c < minC) minC = c;
+      if(c === 0) zeros++;
+    }
+  }
+  return { total, maxC, minC, zeros, median: percentile(cs, 0.5), mean: cs.reduce((a, b) => a + b, 0) / total, maxPos };
+}
+
+function recomputeAll(preserveCut){
+  setError('');
+  const prep = prepareScans(S.useCorr, S.offsets);
+  const geom = S.meta.geom;
+  S.gridA = buildAngleGrid(prep, geom);
+  S.gridQ = buildQGrid(prep, S.lambda);
+
+  const g = S.gridA;
+  const xmin = g.x0, xmax = g.x0 + (g.nx - 1) * g.dx;
+  const ymin = g.y0, ymax = g.y0 + (g.ny - 1) * g.dy;
+
+  if(!preserveCut || !isFinite(S.cutW) || !isFinite(S.cutT)){
+    // 在网格中找最大点
+    let best = -Infinity, bi = 0, bj = 0;
+    for(let iy = 0; iy < g.ny; iy++){
+      for(let ix = 0; ix < g.nx; ix++){
+        const v = g.vals[iy * g.nx + ix];
+        if(isFinite(v) && v > best){ best = v; bi = ix; bj = iy; }
+      }
+    }
+    S.cutW = g.x0 + bi * g.dx;
+    S.cutT = g.y0 + bj * g.dy;
+  }
+  S.cutW = clamp(S.cutW, xmin, xmax);
+  S.cutT = clamp(S.cutT, ymin, ymax);
+
+  S.view = computeView(g);
+  S.qview = computeQView(S.gridQ);
+  analyzeCuts();
+  syncControls();
+  drawEverything();
+  updateUI();
+}
+
+function computeView(g){
+  const xmin = g.x0, xmax = g.x0 + (g.nx - 1) * g.dx;
+  const ymin = g.y0, ymax = g.y0 + (g.ny - 1) * g.dy;
+  const full = { w0: xmin, w1: xmax, t0: ymin, t1: ymax };
+  if(S.viewMode !== 'focus') return full;
+  let vmax = 0;
+  for(const v of g.vals) if(isFinite(v) && v > vmax) vmax = v;
+  if(!(vmax > 0)) return full;
+  const thr = 0.07 * vmax;
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity, cnt = 0;
+  for(let iy = 0; iy < g.ny; iy++){
+    const y = g.y0 + iy * g.dy;
+    for(let ix = 0; ix < g.nx; ix++){
+      const v = g.vals[iy * g.nx + ix];
+      if(isFinite(v) && v >= thr){
+        const x = g.x0 + ix * g.dx;
+        if(x < minx) minx = x; if(x > maxx) maxx = x;
+        if(y < miny) miny = y; if(y > maxy) maxy = y;
+        cnt++;
+      }
+    }
+  }
+  if(cnt === 0) return full;
+  let spanW = maxx - minx, spanT = maxy - miny;
+  let padW = Math.max(0.14 * spanW, 3 * g.dx);
+  let padT = Math.max(0.14 * spanT, 3 * g.dy);
+  let w0 = minx - padW, w1 = maxx + padW, t0 = miny - padT, t1 = maxy + padT;
+  const minSpanW = Math.max(0.24 * (xmax - xmin), 10 * g.dx);
+  const minSpanT = Math.max(0.24 * (ymax - ymin), 13 * g.dy);
+  if(w1 - w0 < minSpanW){ const c = (w0 + w1) / 2; w0 = c - minSpanW / 2; w1 = c + minSpanW / 2; }
+  if(t1 - t0 < minSpanT){ const c = (t0 + t1) / 2; t0 = c - minSpanT / 2; t1 = c + minSpanT / 2; }
+  if(w0 < xmin){ w1 += xmin - w0; w0 = xmin; }
+  if(w1 > xmax){ w0 -= w1 - xmax; w1 = xmax; }
+  if(t0 < ymin){ t1 += ymin - t0; t0 = ymin; }
+  if(t1 > ymax){ t0 -= t1 - ymax; t1 = ymax; }
+  w0 = Math.max(w0, xmin); w1 = Math.min(w1, xmax);
+  t0 = Math.max(t0, ymin); t1 = Math.min(t1, ymax);
+  return { w0, w1, t0, t1 };
+}
+
+function computeQView(g){
+  const xmin = g.x0, xmax = g.x0 + (g.nx - 1) * g.dx;
+  const ymin = g.y0, ymax = g.y0 + (g.ny - 1) * g.dy;
+  const mx = 0.02 * (xmax - xmin), my = 0.02 * (ymax - ymin);
+  return { w0: xmin - mx, w1: xmax + mx, t0: ymin - my, t1: ymax + my };
+}
+
+function analyzeCuts(){
+  const profW = sampleGridRowAtY(S.gridA, S.cutT); // 固定 2θ，沿 Ω
+  const profT = sampleGridColAtX(S.gridA, S.cutW); // 固定 Ω，沿 2θ
+  const resW = detectAndFitPeaks(profW);
+  const resT = detectAndFitPeaks(profT);
+  const toQ = (omega, tt) => qFromAngles(omega, tt, S.lambda);
+
+  for(const p of resW.peaks){
+    p.dir = 'omega';
+    const [qx, qz] = toQ(p.center, S.cutT);
+    const [qx1] = toQ(p.center + p.fwhm / 2, S.cutT);
+    const [qx0] = toQ(p.center - p.fwhm / 2, S.cutT);
+    p.qx = qx; p.qz = qz;
+    p.qmag = Math.hypot(qx, qz);
+    p.d = 2 * Math.PI / Math.max(p.qmag, 1e-9);
+    p.fwhmQ = Math.abs(qx1 - qx0);
+    p.qLabel = 'ΔQx';
+  }
+  for(const p of resT.peaks){
+    p.dir = 'tt';
+    const [qx, qz] = toQ(S.cutW, p.center);
+    const [, qz1] = toQ(S.cutW, p.center + p.fwhm / 2);
+    const [, qz0] = toQ(S.cutW, p.center - p.fwhm / 2);
+    p.qx = qx; p.qz = qz;
+    p.qmag = Math.hypot(qx, qz);
+    p.d = 2 * Math.PI / Math.max(p.qmag, 1e-9);
+    p.fwhmQ = Math.abs(qz1 - qz0);
+    p.qLabel = 'ΔQz';
+  }
+  S.omegaCut = { profile: profW, ...resW };
+  S.ttCut = { profile: profT, ...resT };
+}
+
+/* ============================================================
+ *  绘图基础
+ * ============================================================ */
+function drawTextHalo(ctx, text, x, y, color, font = '12px "Segoe UI","Microsoft YaHei",sans-serif', align = 'left', baseline = 'alphabetic'){
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = align;
+  ctx.textBaseline = baseline;
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function drawHeatmap(ctx, grid, view, rect, scale, cmap, logBaseMin){
+  const off = document.createElement('canvas');
+  off.width = grid.nx; off.height = grid.ny;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(grid.nx, grid.ny);
+  const data = img.data;
+  let vmin = Infinity, vmax = -Infinity;
+  for(const v of grid.vals){
+    if(!isFinite(v)) continue;
+    if(v < vmin) vmin = v;
+    if(v > vmax) vmax = v;
+  }
+  if(!(vmax > vmin)){ vmax = vmin + 1; }
+  let zmin, zmax;
+  if(scale === 'log'){
+    zmin = Math.log10(Math.max(1, vmin));
+    zmax = Math.log10(Math.max(vmax, zmin + 1e-6));
+    if(zmax - zmin < 0.3) zmax = zmin + 0.3;
+  } else {
+    zmin = vmin; zmax = vmax;
+  }
+  for(let iy = 0; iy < grid.ny; iy++){
+    // 图像 y=0 为顶部，对应数据最大 y
+    const py = grid.ny - 1 - iy;
+    for(let ix = 0; ix < grid.nx; ix++){
+      const v = grid.vals[iy * grid.nx + ix];
+      const pi = (py * grid.nx + ix) * 4;
+      if(!isFinite(v)){
+        data[pi + 3] = 0;
+        continue;
+      }
+      const z = scale === 'log' ? Math.log10(Math.max(v, 1)) : v;
+      const t = clamp((z - zmin) / (zmax - zmin), 0, 1);
+      const rgb = applyCmap(cmap, t);
+      data[pi] = rgb[0]; data[pi + 1] = rgb[1]; data[pi + 2] = rgb[2]; data[pi + 3] = 255;
+    }
+  }
+  octx.putImageData(img, 0, 0);
+
+  const gx0 = grid.x0, gx1 = grid.x0 + (grid.nx - 1) * grid.dx;
+  const gy0 = grid.y0, gy1 = grid.y0 + (grid.ny - 1) * grid.dy;
+  let sx = (view.w0 - gx0) / (gx1 - gx0) * grid.nx;
+  let sw = (view.w1 - view.w0) / (gx1 - gx0) * grid.nx;
+  let sy = (gy1 - view.t1) / (gy1 - gy0) * grid.ny;
+  let sh = (view.t1 - view.t0) / (gy1 - gy0) * grid.ny;
+  // 裁切到图像范围
+  let dx0 = rect.x, dw = rect.w;
+  if(sx < 0){ const f = -sx / sw; dx0 += f * rect.w; dw -= f * rect.w; sw += sx; sx = 0; }
+  if(sx + sw > grid.nx){ const over = sx + sw - grid.nx; const f = over / sw; dw -= f * rect.w; sw -= over; }
+  let dy0 = rect.y, dh = rect.h;
+  if(sy < 0){ const f = -sy / sh; dy0 += f * rect.h; dh -= f * rect.h; sh += sy; sy = 0; }
+  if(sy + sh > grid.ny){ const over = sy + sh - grid.ny; const f = over / sh; dh -= f * rect.h; sh -= over; }
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  if(dw > 0 && dh > 0 && sw > 0 && sh > 0) ctx.drawImage(off, sx, sy, sw, sh, dx0, dy0, dw, dh);
+  ctx.restore();
+}
+
+function drawAxesBox(ctx, rect, x0, x1, y0, y1, opts = {}){
+  const {
+    xLabel = '', yLabel = '', xTicks = 6, yTicks = 6,
+    showXLabels = true, showYLabels = true,
+    xLabelRotate = false, tickFont = '11px "Segoe UI","Microsoft YaHei",sans-serif',
+    labelFont = '12.5px "Segoe UI","Microsoft YaHei",sans-serif', grid = false, xTickCount = null
+  } = opts;
+  ctx.save();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h);
+  if(grid){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+    ctx.strokeStyle = 'rgba(120,140,165,0.22)'; ctx.lineWidth = 0.7;
+    const xt = niceTicks(x0, x1, xTicks);
+    for(const v of xt.vals){
+      const px = rect.x + (v - x0) / (x1 - x0) * rect.w;
+      ctx.beginPath(); ctx.moveTo(px, rect.y); ctx.lineTo(px, rect.y + rect.h); ctx.stroke();
+    }
+    const yt = niceTicks(y0, y1, yTicks);
+    for(const v of yt.vals){
+      const py = rect.y + rect.h - (v - y0) / (y1 - y0) * rect.h;
+      ctx.beginPath(); ctx.moveTo(rect.x, py); ctx.lineTo(rect.x + rect.w, py); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const xt = niceTicks(x0, x1, xTicks);
+  const dxDec = tickDecimals(xt.step);
+  ctx.font = tickFont; ctx.fillStyle = '#334155';
+  for(const v of xt.vals){
+    const px = rect.x + (v - x0) / (x1 - x0) * rect.w;
+    ctx.beginPath(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.moveTo(px, rect.y + rect.h); ctx.lineTo(px, rect.y + rect.h + 5); ctx.stroke();
+    if(showXLabels){
+      ctx.save();
+      ctx.textAlign = xLabelRotate ? 'right' : 'center';
+      ctx.textBaseline = 'top';
+      if(xLabelRotate){ ctx.translate(px, rect.y + rect.h + 9); ctx.rotate(-Math.PI / 3); ctx.fillText(v.toFixed(dxDec), 0, 0); }
+      else ctx.fillText(v.toFixed(dxDec), px, rect.y + rect.h + 8);
+      ctx.restore();
+    }
+  }
+  const yt = niceTicks(y0, y1, yTicks);
+  const dyDec = tickDecimals(yt.step);
+  for(const v of yt.vals){
+    const py = rect.y + rect.h - (v - y0) / (y1 - y0) * rect.h;
+    if(py < rect.y - 1 || py > rect.y + rect.h + 1) continue;
+    ctx.beginPath(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.moveTo(rect.x - 5, py); ctx.lineTo(rect.x, py); ctx.stroke();
+    if(showYLabels){
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.font = tickFont; ctx.fillStyle = '#334155';
+      ctx.fillText(v.toFixed(dyDec), rect.x - 8, py);
+    }
+  }
+  if(xLabel){
+    ctx.font = labelFont; ctx.fillStyle = '#1e293b'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(xLabel, rect.x + rect.w / 2, rect.y + rect.h + 30);
+  }
+  if(yLabel){
+    ctx.save();
+    ctx.font = labelFont; ctx.fillStyle = '#1e293b'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.translate(rect.x - 46, rect.y + rect.h / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawProfilePanel(ctx, rect, profile, peaks, axisIsX, fixedValue, view, opts){
+  // axisIsX = true : 上方 Ω 切线（x=Ω, y=Counts）
+  // axisIsX = false: 右侧 2θ 切线（x=Counts, y=2θ）
+  const { showXLabels = true, showYLabels = true, xLabel = '', yLabel = '', reverseXAxis = false, title = '' } = opts || {};
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+
+  const yMaxAll = (() => {
+    let m = 0;
+    for(let i = 0; i < profile.y.length; i++){
+      const xx = profile.x[i];
+      const inView = axisIsX ? (xx >= view.w0 && xx <= view.w1) : (xx >= view.t0 && xx <= view.t1);
+      if(inView && isFinite(profile.y[i]) && profile.y[i] > m) m = profile.y[i];
+    }
+    return Math.max(m * 1.15, 10);
+  })();
+
+  if(axisIsX){
+    const xMin = view.w0, xMax = view.w1, yMin = 0, yMax = yMaxAll;
+    const px = v => rect.x + (v - xMin) / (xMax - xMin) * rect.w;
+    const py = v => rect.y + rect.h - (v - yMin) / (yMax - yMin) * rect.h;
+    drawAxesBox(ctx, rect, xMin, xMax, yMin, yMax, {
+      xTicks: 6, yTicks: 5, showXLabels, showYLabels,
+      tickFont: '10.5px "Segoe UI","Microsoft YaHei",sans-serif'
+    });
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+    // raw
+    ctx.beginPath();
+    let started = false;
+    for(let i = 0; i < profile.x.length; i++){
+      const xv = profile.x[i], yv = profile.y[i];
+      if(!isFinite(yv)){ started = false; continue; }
+      const cx = px(xv), cy = py(yv);
+      if(!started){ ctx.moveTo(cx, cy); started = true; } else ctx.lineTo(cx, cy);
+    }
+    ctx.strokeStyle = '#1f5fcf'; ctx.lineWidth = 1.25; ctx.stroke();
+    // fits
+    for(const pk of peaks){
+      const col = pk.color || '#e6194c';
+      ctx.beginPath();
+      let st = false;
+      const N = Math.max(30, pk.xArr.length * 4);
+      for(let i = 0; i <= N; i++){
+        const xv = pk.xLo + (pk.xHi - pk.xLo) * i / N;
+        const yv = pvModel(pk.fit.params, xv, pk.fit.x0);
+        const cx = px(xv), cy = py(yv);
+        if(!st){ ctx.moveTo(cx, cy); st = true; } else ctx.lineTo(cx, cy);
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+    // peak markers + labels
+    const boxes = [];
+    for(const pk of peaks){
+      const col = pk.color || '#e6194c';
+      const xv = pk.center;
+      if(xv < view.w0 - 0.2 * (view.w1 - view.w0) || xv > view.w1 + 0.2 * (view.w1 - view.w0)) continue;
+      const cx = px(xv), cy = py(pvModel(pk.fit.params, xv, pk.fit.x0));
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.moveTo(cx, rect.y); ctx.lineTo(cx, rect.y + rect.h); ctx.stroke();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+      const label = `FWHM=${pk.fwhm.toFixed(3)}°`;
+      // 避免重叠
+      let ty = cy - 12;
+      for(const b of boxes){ if(Math.abs(b.x - cx) < 105 && Math.abs(b.y - ty) < 15) ty = b.y - 16; }
+      ty = Math.max(rect.y + 15, ty);
+      drawTextHalo(ctx, label, clamp(cx + 6, rect.x + 4, rect.x + rect.w - 100), ty, '#111827', 'bold 12px "Segoe UI","Microsoft YaHei",sans-serif');
+      boxes.push({ x: cx, y: ty });
+    }
+    ctx.restore();
+  } else {
+    // x = Counts, y = 2θ
+    const xMin = 0, xMax = yMaxAll, yMin = view.t0, yMax = view.t1;
+    const px = v => rect.x + (v - xMin) / (xMax - xMin) * rect.w;
+    const py = v => rect.y + rect.h - (v - yMin) / (yMax - yMin) * rect.h;
+    drawAxesBox(ctx, rect, xMin, xMax, yMin, yMax, {
+      xTicks: 5, yTicks: 6, showXLabels, showYLabels,
+      tickFont: '10.5px "Segoe UI","Microsoft YaHei",sans-serif', xLabelRotate: true
+    });
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+    ctx.beginPath();
+    let started = false;
+    for(let i = 0; i < profile.x.length; i++){
+      const xv = profile.x[i], yv = profile.y[i];
+      if(!isFinite(yv)){ started = false; continue; }
+      const cx = px(yv), cy = py(xv);
+      if(!started){ ctx.moveTo(cx, cy); started = true; } else ctx.lineTo(cx, cy);
+    }
+    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.3; ctx.stroke();
+    for(const pk of peaks){
+      const col = pk.color || '#e6194c';
+      ctx.beginPath();
+      let st = false;
+      const N = Math.max(30, pk.xArr.length * 4);
+      for(let i = 0; i <= N; i++){
+        const xv = pk.xLo + (pk.xHi - pk.xLo) * i / N;
+        const yv = pvModel(pk.fit.params, xv, pk.fit.x0);
+        const cx = px(yv), cy = py(xv);
+        if(!st){ ctx.moveTo(cx, cy); st = true; } else ctx.lineTo(cx, cy);
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+    const boxes = [];
+    for(const pk of peaks){
+      const col = pk.color || '#e6194c';
+      const xv = pk.center;
+      if(xv < view.t0 - 0.2 * (view.t1 - view.t0) || xv > view.t1 + 0.2 * (view.t1 - view.t0)) continue;
+      const cy = py(xv), cx = px(pvModel(pk.fit.params, xv, pk.fit.x0));
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.moveTo(rect.x, cy); ctx.lineTo(rect.x + rect.w, cy); ctx.stroke();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+      const label = `FWHM=${pk.fwhm.toFixed(3)}°`;
+      ctx.save();
+      ctx.font = 'bold 11.5px "Segoe UI","Microsoft YaHei",sans-serif';
+      const tw = ctx.measureText(label).width;
+      ctx.restore();
+      let tx = cx + 8;
+      if(tx + tw > rect.x + rect.w - 4) tx = Math.max(rect.x + 4, cx - tw - 8);
+      let ty = cy - 4;
+      for(const b of boxes){ if(Math.abs(b.y - ty) < 14 && Math.abs(b.x - tx) < tw) ty = b.y - 15; }
+      drawTextHalo(ctx, label, tx, ty, '#111827', 'bold 11.5px "Segoe UI","Microsoft YaHei",sans-serif');
+      boxes.push({ x: tx, y: ty });
+    }
+    ctx.restore();
+  }
+  if(xLabel || yLabel){
+    ctx.save();
+    ctx.font = '11.5px "Segoe UI","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#334155';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    if(xLabel && axisIsX) ctx.fillText(xLabel, rect.x + rect.w / 2, rect.y + rect.h + 44);
+    if(xLabel && !axisIsX) ctx.fillText(xLabel, rect.x + rect.w / 2, rect.y + rect.h + 50);
+    if(yLabel && axisIsX){
+      ctx.save(); ctx.translate(rect.x - 48, rect.y + rect.h / 2); ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yLabel, 0, 0); ctx.restore();
+    }
+    ctx.restore();
+  }
+  if(title){
+    ctx.save();
+    ctx.font = 'bold 11.5px "Segoe UI","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#475569';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(title, rect.x + 2, rect.y - 6);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawColorbar(ctx, x, y, w, h, vmin, vmax, scale, cmap, horizontal){
+  let zmin, zmax;
+  if(scale === 'log'){
+    zmin = Math.log10(Math.max(1, vmin));
+    zmax = Math.log10(Math.max(vmax, zmin + 0.3));
+  } else { zmin = vmin; zmax = vmax; }
+  const steps = horizontal ? w : h;
+  if(horizontal){
+    for(let i = 0; i < steps; i++){
+      const t = i / Math.max(1, steps - 1);
+      const rgb = applyCmap(cmap, t);
+      ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      ctx.fillRect(x + i, y, 1.2, h);
+    }
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+    ctx.font = '10px "Segoe UI","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#334155';
+    let vals;
+    if(scale === 'log'){
+      vals = [1, 10, 100, 1000, 10000, 100000].filter(v => Math.log10(v) >= zmin - 0.05 && Math.log10(v) <= zmax + 0.05);
+      if(!vals.length) vals = [Math.round(vmax)];
+    } else {
+      const t = niceTicks(vmin, vmax, 4); vals = t.vals;
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for(const v of vals){
+      const z = scale === 'log' ? Math.log10(v) : v;
+      const tx = x + (z - zmin) / (zmax - zmin) * w;
+      ctx.beginPath(); ctx.strokeStyle = '#64748b'; ctx.moveTo(tx, y + h); ctx.lineTo(tx, y + h + 3); ctx.stroke();
+      ctx.fillText(v >= 1000 ? (v / 1000) + 'k' : String(v), tx, y + h + 5);
+    }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(scale === 'log' ? 'log₁₀(Counts)' : 'Counts', x, y - 4);
+  } else {
+    for(let j = 0; j < steps; j++){
+      const t = 1 - j / Math.max(1, steps - 1); // 顶端最大值
+      const rgb = applyCmap(cmap, t);
+      ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      ctx.fillRect(x, y + j, w, 1.2);
+    }
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+    ctx.font = '10.5px "Segoe UI","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#334155';
+    let vals;
+    if(scale === 'log'){
+      vals = [1, 10, 100, 1000, 10000, 100000].filter(v => Math.log10(v) >= zmin - 0.05 && Math.log10(v) <= zmax + 0.05);
+      if(!vals.length) vals = [Math.round(vmax)];
+    } else {
+      const t = niceTicks(vmin, vmax, 5); vals = t.vals;
+    }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for(const v of vals){
+      const z = scale === 'log' ? Math.log10(v) : v;
+      const ty = y + h - (z - zmin) / (zmax - zmin) * h;
+      ctx.beginPath(); ctx.strokeStyle = '#64748b'; ctx.moveTo(x + w, ty); ctx.lineTo(x + w + 3, ty); ctx.stroke();
+      ctx.fillText(v >= 1000 ? (v / 1000) + 'k' : String(v), x + w + 6, ty);
+    }
+    ctx.save();
+    ctx.translate(x + 4, y - 8); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(scale === 'log' ? 'log₁₀(Counts)' : 'Counts', 0, 0);
+    ctx.restore();
+  }
+}
+
+/* ============================================================
+ *  三联图绘制
+ * ============================================================ */
+function drawAngleFigure(){
+  const cv = $id('figAngle');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  const R = { x: 105, y: 405, w: 640, h: 460 };     // 2D map
+  const T = { x: 105, y: 80, w: 640, h: 235 };      // 上方 Ω 切线
+  const RT = { x: 830, y: 405, w: 310, h: 460 };    // 右侧 2θ 切线
+  S.layout = { map: R };
+
+  const view = S.view;
+  const g = S.gridA;
+
+  // 地图背景
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(R.x, R.y, R.w, R.h);
+  // 热图（裁剪）
+  ctx.save();
+  ctx.beginPath(); ctx.rect(R.x, R.y, R.w, R.h); ctx.clip();
+  drawHeatmap(ctx, g, view, R, S.scale, S.cmap);
+  ctx.restore();
+  // 轴线与刻度
+  drawAxesBox(ctx, R, view.w0, view.w1, view.t0, view.t1, {
+    xLabel: 'Ω (°)', yLabel: '2θ (°)', xTicks: 6, yTicks: 6
+  });
+
+  const mapX = v => R.x + (v - view.w0) / (view.w1 - view.w0) * R.w;
+  const mapY = v => R.y + R.h - (v - view.t0) / (view.t1 - view.t0) * R.h;
+
+  // 当前切线位置（细白线）
+  ctx.save();
+  ctx.setLineDash([2, 4]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.78)'; ctx.lineWidth = 1;
+  if(S.cutW >= view.w0 && S.cutW <= view.w1){
+    ctx.beginPath(); ctx.moveTo(mapX(S.cutW), R.y); ctx.lineTo(mapX(S.cutW), R.y + R.h); ctx.stroke();
+  }
+  if(S.cutT >= view.t0 && S.cutT <= view.t1){
+    ctx.beginPath(); ctx.moveTo(R.x, mapY(S.cutT)); ctx.lineTo(R.x + R.w, mapY(S.cutT)); ctx.stroke();
+  }
+  ctx.restore();
+
+  // 峰心线：Ω 切线峰 -> 竖线；2θ 切线峰 -> 横线
+  ctx.save();
+  for(const pk of S.omegaCut.peaks){
+    if(pk.center < view.w0 || pk.center > view.w1) continue;
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = pk.color; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.95;
+    const x = mapX(pk.center);
+    ctx.beginPath(); ctx.moveTo(x, R.y); ctx.lineTo(x, R.y + R.h); ctx.stroke();
+    ctx.restore();
+  }
+  for(const pk of S.ttCut.peaks){
+    if(pk.center < view.t0 || pk.center > view.t1) continue;
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = pk.color; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.95;
+    const y = mapY(pk.center);
+    ctx.beginPath(); ctx.moveTo(R.x, y); ctx.lineTo(R.x + R.w, y); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 交点标记
+  if(S.cutW >= view.w0 && S.cutW <= view.w1 && S.cutT >= view.t0 && S.cutT <= view.t1){
+    const cx = mapX(S.cutW), cy = mapY(S.cutT);
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+
+  // 上方 Ω 切线（固定 2θ）
+  drawProfilePanel(ctx, T, S.omegaCut.profile, S.omegaCut.peaks, true, S.cutT, view, {
+    showXLabels: true, showYLabels: true, xLabel: '', yLabel: 'Counts',
+    title: `Ω 切线（固定 2θ = ${S.cutT.toFixed(3)}°）`
+  });
+  // 右侧 2θ 切线（固定 Ω）
+  drawProfilePanel(ctx, RT, S.ttCut.profile, S.ttCut.peaks, false, S.cutW, view, {
+    showXLabels: true, showYLabels: true, xLabel: 'Counts', yLabel: '2θ (°)',
+    title: `2θ 切线（固定 Ω = ${S.cutW.toFixed(3)}°）`
+  });
+
+  // 左上角标题
+  ctx.save();
+  ctx.fillStyle = '#163a5f';
+  ctx.font = 'bold 24px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const base = S.fileName.replace(/\.xrdml$/i, '');
+  ctx.fillText(base, 105, 46);
+  ctx.restore();
+
+  // 右侧信息区（位于上方切线面板右侧空白处，避免与右侧切线面板重叠）
+  const IX = 790, IY = 88;
+  ctx.save();
+  ctx.fillStyle = '#1b3a5c';
+  ctx.font = 'bold 16px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText('RSM 自动分析', IX, IY);
+  ctx.font = '12px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.fillStyle = '#334155';
+  const lines = [];
+  const hklTxt = S.meta.hkl ? `(${S.meta.hkl.h}${S.meta.hkl.k}${S.meta.hkl.l})` : '—';
+  lines.push(`文件：${S.fileName}`);
+  lines.push(`几何：${GEOM_NAME[S.meta.geom] || S.meta.geom}   ${S.meta.nScans} 块 × ${S.scans[0].counts.length} 点`);
+  lines.push(`λ = ${S.lambda.toFixed(4)} Å   反射：${S.meta.material || '—'} ${hklTxt}`);
+  lines.push(`角度模式：${S.useCorr ? `偏移修正对照 (ΔΩ=${S.offsets.omega.toFixed(4)}°, Δ2θ=${S.offsets.tt.toFixed(4)}°)` : '原始读数'}`);
+  lines.push(`当前切线：Ω = ${S.cutW.toFixed(3)}°，2θ = ${S.cutT.toFixed(3)}°`);
+  lines.push('');
+  lines.push('Ω 切线（固定 2θ）拟合峰：');
+  if(!S.omegaCut.peaks.length) lines.push('  未识别到显著峰');
+  S.omegaCut.peaks.slice(0, 2).forEach(pk => {
+    lines.push(`  Ω₀=${pk.center.toFixed(3)}°  FWHM=${pk.fwhm.toFixed(3)}°  R²=${fmt(pk.r2, 3)}`);
+  });
+  lines.push('2θ 切线（固定 Ω）拟合峰：');
+  if(!S.ttCut.peaks.length) lines.push('  未识别到显著峰');
+  S.ttCut.peaks.slice(0, 2).forEach(pk => {
+    lines.push(`  2θ₀=${pk.center.toFixed(3)}°  FWHM=${pk.fwhm.toFixed(3)}°  R²=${fmt(pk.r2, 3)}`);
+  });
+  let ty = IY + 26;
+  for(const ln of lines){
+    if(ln.startsWith('  ')) ctx.fillStyle = '#0f4c81'; else ctx.fillStyle = '#334155';
+    ctx.fillText(ln, IX, ty);
+    ty += 17;
+  }
+  ctx.restore();
+
+  // 横向色标（信息区下方或标题右上）
+  const cbX = 905, cbY = 250, cbW = 330, cbH = 13;
+  // 放在信息右侧？为避免与文字重叠，将信息字体与色标错开：色标放画布底部右侧区域
+  // 将色标画在 RT 下方：x=830,y=905
+  ctx.save();
+  let vmin = Infinity, vmax = -Infinity;
+  for(const v of g.vals){ if(isFinite(v)){ if(v < vmin) vmin = v; if(v > vmax) vmax = v; } }
+  drawColorbar(ctx, 105, 945, 640, 12, vmin, vmax, S.scale, S.cmap, true);
+  ctx.restore();
+}
+
+/* ============================================================
+ *  Q 空间图
+ * ============================================================ */
+function drawQFigure(){
+  const cv = $id('figQ');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+
+  const R = { x: 105, y: 78, w: 640, h: 570 };
+  const qv = S.qview;
+  const g = S.gridQ;
+
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(R.x, R.y, R.w, R.h);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(R.x, R.y, R.w, R.h); ctx.clip();
+  drawHeatmap(ctx, g, qv, R, S.scale, S.cmap);
+  ctx.restore();
+  drawAxesBox(ctx, R, qv.w0, qv.w1, qv.t0, qv.t1, {
+    xLabel: 'Qx (Å⁻¹)', yLabel: 'Qz (Å⁻¹)', xTicks: 6, yTicks: 7, showYLabels: true
+  });
+  const qx2p = v => R.x + (v - qv.w0) / (qv.w1 - qv.w0) * R.w;
+  const qz2p = v => R.y + R.h - (v - qv.t0) / (qv.t1 - qv.t0) * R.h;
+
+  // 标记峰位
+  const all = [];
+  for(const pk of S.omegaCut.peaks) all.push({ ...pk, dirName: 'Ω切' });
+  for(const pk of S.ttCut.peaks) all.push({ ...pk, dirName: '2θ切' });
+  // 当前交点
+  const [cqx, cqz] = qFromAngles(S.cutW, S.cutT, S.lambda);
+  if(cqx >= qv.w0 && cqx <= qv.w1 && cqz >= qv.t0 && cqz <= qv.t1){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(qx2p(cqx) - 8, qz2p(cqz)); ctx.lineTo(qx2p(cqx) + 8, qz2p(cqz));
+    ctx.moveTo(qx2p(cqx), qz2p(cqz) - 8); ctx.lineTo(qx2p(cqx), qz2p(cqz) + 8);
+    ctx.stroke();
+    ctx.restore();
+  }
+  all.forEach((pk, i) => {
+    if(pk.qx < qv.w0 || pk.qx > qv.w1 || pk.qz < qv.t0 || pk.qz > qv.t1) return;
+    const cx = qx2p(pk.qx), cy = qz2p(pk.qz);
+    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+    ctx.strokeStyle = pk.color || '#111827'; ctx.lineWidth = 2; ctx.stroke();
+    const offs = [[9, -9], [11, 14], [-16, -9], [-16, 14], [9, -9], [11, 14]];
+    const off = offs[i % offs.length];
+    drawTextHalo(ctx, String(i + 1), cx + off[0], cy + off[1], '#111827', 'bold 12px "Segoe UI","Microsoft YaHei",sans-serif');
+  });
+
+  // 色标
+  let vmin = Infinity, vmax = -Infinity;
+  for(const v of g.vals){ if(isFinite(v)){ if(v < vmin) vmin = v; if(v > vmax) vmax = v; } }
+  drawColorbar(ctx, 795, 110, 18, 500, vmin, vmax, S.scale, S.cmap, false);
+
+  // 标题与右侧文字
+  ctx.save();
+  ctx.fillStyle = '#163a5f'; ctx.font = 'bold 22px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('Qx–Qz 倒易空间图', 105, 46);
+  ctx.font = '12.5px "Segoe UI","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#334155';
+  let ty = 100;
+  const hklTxt = S.meta.hkl ? `(${S.meta.hkl.h}${S.meta.hkl.k}${S.meta.hkl.l})` : '—';
+  const info = [
+    '逐点转换公式：',
+    '  Qx = (2π/λ)[cosω − cos(2θ−ω)]',
+    '  Qz = (2π/λ)[sinω + sin(2θ−ω)]',
+    `λ = ${S.lambda.toFixed(4)} Å；反射 ${hklTxt}`,
+    `角度模式：${S.useCorr ? '偏移修正' : '原始读数'}`
+  ];
+  if(S.meta.hkl && S.meta.hkl.h === 0 && S.meta.hkl.k === 0 && S.meta.hkl.l > 0){
+    info.push(`若为 00l 对称反射：c = l·d = ${S.meta.hkl.l}·d`);
+  }
+  info.push('');
+  info.push('峰标记（编号对应峰表顺序）：');
+  all.forEach((pk, i) => {
+    info.push(`  ${i + 1}. [${pk.dirName}] Qx=${pk.qx.toFixed(4)}, Qz=${pk.qz.toFixed(4)}, d=${pk.d.toFixed(4)} Å`);
+  });
+  if(!all.length) info.push('  （当前切线未拟合到显著峰）');
+  ctx.font = '12px "Segoe UI","Microsoft YaHei",sans-serif';
+  for(const ln of info){
+    ctx.fillStyle = ln.startsWith('  ') ? '#0f4c81' : '#334155';
+    ctx.fillText(ln, 890, ty);
+    ty += 18;
+  }
+  ctx.restore();
+}
+
+function drawEverything(){
+  drawAngleFigure();
+  drawQFigure();
+}
+
+/* ============================================================
+ *  UI 更新
+ * ============================================================ */
+function syncControls(){
+  const g = S.gridA;
+  const xmin = g.x0, xmax = g.x0 + (g.nx - 1) * g.dx;
+  const ymin = g.y0, ymax = g.y0 + (g.ny - 1) * g.dy;
+  const iw = $id('inpCutW');
+  const it = $id('inpCutT');
+  iw.value = clamp(S.cutW, xmin, xmax).toFixed(3);
+  it.value = clamp(S.cutT, ymin, ymax).toFixed(3);
+  iw.min = xmin.toFixed(3); iw.max = xmax.toFixed(3);
+  it.min = ymin.toFixed(3); it.max = ymax.toFixed(3);
+}
+
+function updateUI(){
+  const meta = S.meta;
+  const st = computeMainStats();
+  const geomName = GEOM_NAME[meta.geom] || meta.geom;
+  const hklTxt = meta.hkl ? `(${meta.hkl.h}${meta.hkl.k}${meta.hkl.l})` : '—';
+  $id('fileName').textContent = S.fileName;
+
+  // metaBar chips
+  const chips = [
+    `<span class="chip"><b>几何</b> ${geomName}</span>`,
+    `<span class="chip"><b>扫描块</b> ${meta.nScans} × ${S.scans[0].counts.length} 点</span>`,
+    `<span class="chip"><b>λ</b> ${S.lambda.toFixed(4)} Å (Cu Kα1)</span>`,
+    `<span class="chip"><b>反射</b> ${meta.material || '—'} ${hklTxt}</span>`,
+    `<span class="chip"><b>计数时间</b> ${meta.countingTime ? meta.countingTime + ' s' : '—'}</span>`,
+    `<span class="chip"><b>最大计数</b> ${st.maxC.toFixed(0)}</span>`,
+    `<span class="chip"><b>模式</b> ${S.useCorr ? '偏移修正对照' : '原始读数'}</span>`
+  ];
+  $id('metaBar').innerHTML = chips.join('');
+
+  // summary cards
+  const omegaMain = S.omegaCut.peaks[0];
+  const ttMain = S.ttCut.peaks[0];
+  const [mqx, mqz] = qFromAngles(st.maxPos.omega + (S.useCorr ? S.offsets.omega : 0), st.maxPos.tt + (S.useCorr ? S.offsets.tt : 0), S.lambda);
+  const mainD = 2 * Math.PI / Math.hypot(mqx, mqz);
+  $id('summary').innerHTML = `
+    <div class="stat">
+      <div class="k">数据完整性</div>
+      <div class="v">${st.total.toLocaleString()} 点</div>
+      <div class="s">${meta.nScans} 条扫描 × ${S.scans[0].counts.length} 点；${geomName}<br>${S.useCorr ? '含偏移修正 ΔΩ=' + S.offsets.omega.toFixed(4) + '°, Δ2θ=' + S.offsets.tt.toFixed(4) + '°' : '原始角度读数'}</div>
+    </div>
+    <div class="stat">
+      <div class="k">信号与背景</div>
+      <div class="v">${st.maxC.toFixed(0)} <span style="font-size:13px;color:#64748b;font-weight:500">max counts</span></div>
+      <div class="s">中位数背景 ${st.median.toFixed(1)}；峰/背比 ${(st.maxC / Math.max(st.median, 1)).toFixed(0)}：1<br>零计数占比 ${(st.zeros / st.total * 100).toFixed(2)}%</div>
+    </div>
+    <div class="stat">
+      <div class="k">最强数据点位置</div>
+      <div class="v">2θ = ${(st.maxPos.tt + (S.useCorr ? S.offsets.tt : 0)).toFixed(3)}°</div>
+      <div class="s">Ω = ${(st.maxPos.omega + (S.useCorr ? S.offsets.omega : 0)).toFixed(3)}°；Qx=${mqx.toFixed(4)}, Qz=${mqz.toFixed(4)} Å⁻¹<br>d = 2π/|Q| = ${mainD.toFixed(4)} Å${(meta.hkl && meta.hkl.h === 0 && meta.hkl.k === 0 && meta.hkl.l > 0) ? `；c = ${meta.hkl.l}·d = ${(meta.hkl.l * mainD).toFixed(4)} Å` : ''}</div>
+    </div>
+    <div class="stat">
+      <div class="k">当前切线主峰 FWHM</div>
+      <div class="v">${omegaMain ? omegaMain.fwhm.toFixed(3) + '°' : '—'} <span style="font-size:13px;color:#64748b;font-weight:500">Ω</span> / ${ttMain ? ttMain.fwhm.toFixed(3) + '°' : '—'} <span style="font-size:13px;color:#64748b;font-weight:500">2θ</span></div>
+      <div class="s">Ω 切线峰位 ${omegaMain ? omegaMain.center.toFixed(3) + '°' : '—'}；2θ 切线峰位 ${ttMain ? ttMain.center.toFixed(3) + '°' : '—'}<br>切线交点：Ω=${S.cutW.toFixed(3)}°, 2θ=${S.cutT.toFixed(3)}°</div>
+    </div>`;
+
+  // peak table
+  const rows = [];
+  let idx = 1;
+  const pushRows = (cutName, peaks) => {
+    for(const pk of peaks){
+      rows.push(`<tr>
+        <td><span class="dot" style="background:${pk.color}"></span>${idx++}</td>
+        <td class="left">${cutName}</td>
+        <td>${pk.center.toFixed(4)}</td>
+        <td>${pk.fwhm.toFixed(4)}${isFinite(pk.fwhmErr) ? ' ± ' + pk.fwhmErr.toFixed(4) : ''}</td>
+        <td>${pk.qLabel} = ${pk.fwhmQ.toFixed(5)}</td>
+        <td>${pk.qx.toFixed(5)}</td>
+        <td>${pk.qz.toFixed(5)}</td>
+        <td>${pk.d.toFixed(4)}</td>
+        <td>${pk.A.toFixed(1)}</td>
+        <td>${pk.eta.toFixed(2)}</td>
+        <td>${fmt(pk.r2, 4)}</td>
+      </tr>`);
+    }
+  };
+  pushRows(`Ω 切线 @ 2θ=${S.cutT.toFixed(3)}°`, S.omegaCut.peaks);
+  pushRows(`2θ 切线 @ Ω=${S.cutW.toFixed(3)}°`, S.ttCut.peaks);
+  const thead = `<tr>
+    <th style="width:34px">#</th><th class="left">切线</th><th>峰位 (°)</th><th>FWHM (°)</th>
+    <th>ΔQ (Å⁻¹)</th><th>Qx (Å⁻¹)</th><th>Qz (Å⁻¹)</th><th>d (Å)</th>
+    <th>峰高 A</th><th>η</th><th>R²</th>
+  </tr>`;
+  const table = $id('peakTable');
+  table.querySelector('thead').innerHTML = thead;
+  table.querySelector('tbody').innerHTML = rows.length ? rows.join('') : `<tr><td colspan="11" class="left muted" style="padding:14px 10px">当前切线未拟合到显著峰，请点击 2D 图调整切线位置。</td></tr>`;
+
+  // QC list
+  const qc = [];
+  qc.push(`<span class="badge ok">通过</span><span>扫描块数 ${meta.nScans}，每块点数一致（${S.scans[0].counts.length} 点），共 ${st.total.toLocaleString()} 点；无缺失/非数值计数。</span>`);
+  const oStep = Math.abs(S.scans[0].omega[1] - S.scans[0].omega[0]);
+  const tStep = Math.abs(S.scans[0].tt[1] - S.scans[0].tt[0]);
+  qc.push(`<span class="badge info">参数</span><span>扫描内步长：Ω ≈ ${oStep.toFixed(4)}°（${geomName.includes('耦合') ? '随 2θ 同步' : '主步进'}），2θ ≈ ${tStep.toFixed(4)}°，每点计数时间 ${meta.countingTime ? meta.countingTime + ' s' : '未知'}。</span>`);
+  qc.push(`<span class="badge ${st.zeros / st.total < 0.2 ? 'ok' : 'warn'}">${st.zeros / st.total < 0.2 ? '通过' : '注意'}</span><span>零计数占比 ${(st.zeros / st.total * 100).toFixed(2)}%，计数范围 ${st.minC.toFixed(0)} ~ ${st.maxC.toFixed(0)}，中位数 ${st.median.toFixed(1)}；峰/背比约 ${(st.maxC / Math.max(st.median, 1)).toFixed(0)}：1，信噪状态良好。</span>`);
+  qc.push(`<span class="badge ${st.maxC < 500000 ? 'ok' : 'warn'}">${st.maxC < 500000 ? '通过' : '注意'}</span><span>最大计数 ${st.maxC.toFixed(0)}，未见计数饱和迹象（探测器饱和阈值需以仪器设置为准）；最强点落在 (Ω, 2θ) = (${st.maxPos.omega.toFixed(3)}°, ${st.maxPos.tt.toFixed(3)}°)。</span>`);
+  if(meta.sampleOffW || meta.calibTT){
+    qc.push(`<span class="badge warn">提醒</span><span>文件注释记录仪器偏移：sampleOffset Ω = ${meta.sampleOffW}°，2θ Fine Calibration Offset = ${meta.calibTT}°。默认按原始读数分析；可在上方勾选“偏移修正”做对照。</span>`);
+  }
+  if(meta.geom === 'coupled'){
+    qc.push(`<span class="badge info">几何</span><span>检测到耦合 Ω-2θ 扫描（每条扫描内 Ω 与 2θ 同步变化）。已按逐点真实角度转换 Q 坐标，未沿用旧脚本“固定 Ω 取中点”的近似。</span>`);
+  }
+  $id('qcList').innerHTML = qc.join('');
+
+  // metadata KV
+  const kv = [
+    ['文件', S.fileName],
+    ['测量类型', meta.measurementType || '—'],
+    ['扫描轴 / 几何', `${geomName}`],
+    ['扫描块数', String(meta.nScans)],
+    ['每块点数', String(S.scans[0].counts.length)],
+    ['波长 kAlpha1', `${S.lambda.toFixed(7)} Å`],
+    ['单色器 / 样品台', [meta.mono || '', meta.stage].filter(Boolean).join('；') || '—'],
+    ['程序', meta.program || '—'],
+    ['衍射仪', meta.diffractometer || '—'],
+    ['样品偏移 Ω', meta.sampleOffW ? meta.sampleOffW + '°' : '0°'],
+    ['2θ 校准偏移', meta.calibTT ? meta.calibTT + '°' : '0°'],
+    ['反射 / 材料', `${meta.material || '—'} ${hklTxt}`],
+    ['标称晶胞 (解析)', meta.cell ? `a=${meta.cell.a} Å, c=${meta.cell.c} Å` : '—'],
+    ['当前角度模式', S.useCorr ? `偏移修正：Ω +${S.offsets.omega}°, 2θ +${S.offsets.tt}°` : '原始读数（未加偏移）']
+  ];
+  $id('metaKV').innerHTML = kv.map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('');
+}
+
+/* ============================================================
+ *  极图 (Pole Figure)：网格化 / 统计 / 绘制（性能优化版）
+ *  优化点：
+ *   1) Phi 分箱数按实际采样步长自适应（60–360 箱），不再固定 180 箱；
+ *   2) 单层 Chi（所有点 Chi 相同）时不再伪造 1° 范围，热图按单环绘制；
+ *   3) 散点 / 热图全部改用 256 级色表 LUT（Uint8ClampedArray + CSS 字符串缓存），
+ *      不再对每个点 / 每个像素 new 数组、拼 rgb 字符串；
+ *   4) 热图只遍历圆内像素并预先算好半径表，插值循环内联；
+ *   5) 补齐覆盖率、最大强度点标注与极图统计卡片 / QC / 报告。
+ * ============================================================ */
+function buildPoleGrid(pole){
+  const chi = pole.chi, phi = pole.phi, counts = pole.counts;
+  const n = counts.length;
+  let chiMin = Infinity, chiMax = -Infinity, phiMin = Infinity, phiMax = -Infinity;
+  const chiSet = new Set(), phiSet = new Set();
+  for(let i = 0; i < n; i++){
+    const c = chi[i], p = phi[i];
+    if(c < chiMin) chiMin = c; if(c > chiMax) chiMax = c;
+    if(p < phiMin) phiMin = p; if(p > phiMax) phiMax = p;
+    chiSet.add(Math.round(c * 10000) / 10000);
+    phiSet.add(Math.round(p * 1000) / 1000);
+  }
+  const uniqChi = Array.from(chiSet).sort((a, b) => a - b);
+  const uniqPhi = Array.from(phiSet).sort((a, b) => a - b);
+  const minStep = (arr, wrapMax) => {
+    if(arr.length < 2) return Infinity;
+    let m = Infinity;
+    for(let i = 1; i < arr.length; i++){ const d = arr[i] - arr[i - 1]; if(d > 1e-6 && d < m) m = d; }
+    if(wrapMax != null){
+      const w = wrapMax - arr[arr.length - 1] + arr[0];
+      if(w > 1e-6 && w < m) m = w;
+    }
+    return m;
+  };
+  const chiStep = minStep(uniqChi, null);
+  const singleChi = !(chiMax > chiMin);
+  let ny;
+  if(singleChi){ ny = 1; chiMax = chiMin; }
+  else { ny = Math.max(2, Math.min(240, Math.round((chiMax - chiMin) / (isFinite(chiStep) ? chiStep : 1)) + 1)); }
+
+  const phiStep = minStep(uniqPhi, 360);
+  const nPhi = clamp(Math.round(360 / (isFinite(phiStep) && phiStep > 0 ? phiStep : 2)), 60, 360);
+  const dPhi = 360 / nPhi;
+  const dChi = singleChi ? 1 : (chiMax - chiMin) / (ny - 1);
+
+  const sums = new Float64Array(ny * nPhi), wts = new Float64Array(ny * nPhi);
+  for(let i = 0; i < n; i++){
+    const pn = ((phi[i] % 360) + 360) % 360;
+    let ip = Math.floor(pn / dPhi + 0.5) % nPhi;
+    if(ip < 0) ip += nPhi;
+    const iy = singleChi ? 0 : clamp(Math.round((chi[i] - chiMin) / dChi), 0, ny - 1);
+    const idx = iy * nPhi + ip;
+    sums[idx] += counts[i]; wts[idx] += 1;
+  }
+  let filled = 0;
+  for(let i = 0; i < wts.length; i++) if(wts[i] > 0) filled++;
+  let vals = new Float64Array(ny * nPhi).fill(NaN);
+  for(let i = 0; i < vals.length; i++) if(wts[i] > 0) vals[i] = sums[i] / wts[i];
+  vals = dilateFill(vals, nPhi, ny, isFinite, 2);
+  vals = smoothGridValues(vals, nPhi, ny, 1);
+  return {
+    ny, nPhi, chiMin, chiMax, dChi, dPhi, vals, singleChi,
+    chiStep: isFinite(chiStep) ? chiStep : null,
+    phiStep: isFinite(phiStep) ? phiStep : null,
+    nChi: uniqChi.length, nPhiSampled: uniqPhi.length,
+    coverage: ny * nPhi > 0 ? filled / (ny * nPhi) : 0
+  };
+}
+
+function drawPolarFrame(ctx, cx, cy, R, chiMax){
+  ctx.save();
+  ctx.strokeStyle = 'rgba(100,116,139,0.55)'; ctx.lineWidth = 1;
+  const ticks = niceTicks(0, chiMax, 4);
+  for(const v of ticks.vals){
+    if(v <= 0) continue;
+    const r = v / chiMax * R;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#475569'; ctx.font = '10px "Segoe UI","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(v.toFixed(tickDecimals(ticks.step)), cx + r * 0.7071 + 3, cy - r * 0.7071 - 3);
+  }
+  for(let a = 0; a < 360; a += 30){
+    const rad = a * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + R * Math.cos(rad), cy - R * Math.sin(rad));
+    ctx.stroke();
+    ctx.fillStyle = '#475569'; ctx.font = '10px "Segoe UI","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(a + '°', cx + (R + 15) * Math.cos(rad), cy - (R + 15) * Math.sin(rad));
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
+
+const _CMAP_LUT = {};
+function cmapLUT(name){
+  if(_CMAP_LUT[name]) return _CMAP_LUT[name];
+  const lut = new Uint8ClampedArray(256 * 3);
+  const css = new Array(256);
+  for(let i = 0; i < 256; i++){
+    const rgb = applyCmap(name, i / 255);
+    lut[i * 3] = rgb[0]; lut[i * 3 + 1] = rgb[1]; lut[i * 3 + 2] = rgb[2];
+    css[i] = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
+  }
+  _CMAP_LUT[name] = { lut, css };
+  return _CMAP_LUT[name];
+}
+
+function drawPoleFigure(){
+  const cv = $id('figPole');
+  if(!cv || !S.pole) return;
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+
+  const pole = S.pole, g = S.poleGrid;
+  const chi = pole.chi, phi = pole.phi, counts = pole.counts;
+  const nPts = counts.length;
+  let cmin = Infinity, cmax = -Infinity, imax = 0;
+  for(let i = 0; i < nPts; i++){
+    const c = counts[i];
+    if(c < cmin) cmin = c;
+    if(c > cmax){ cmax = c; imax = i; }
+  }
+  const flatIntensity = !(cmax > cmin);
+  if(flatIntensity) cmax = cmin + 1;
+  let chiMin = Infinity, chiMax = -Infinity, phiMin = Infinity, phiMax = -Infinity;
+  for(let i = 0; i < nPts; i++){
+    if(chi[i] < chiMin) chiMin = chi[i];
+    if(chi[i] > chiMax) chiMax = chi[i];
+    if(phi[i] < phiMin) phiMin = phi[i];
+    if(phi[i] > phiMax) phiMax = phi[i];
+  }
+  const chiMaxPlotRaw = chiMax;
+  if(!(chiMaxPlotRaw > 0)) chiMax = 90; else chiMax = Math.max(chiMaxPlotRaw, 1e-6);
+
+  // 标题
+  ctx.save();
+  ctx.fillStyle = '#163a5f'; ctx.font = 'bold 22px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('Pole Figure 极图分析', 88, 42);
+  ctx.font = '12px "Segoe UI","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#475569';
+  const hklTxt = S.meta.hkl ? `(${S.meta.hkl.h}${S.meta.hkl.k}${S.meta.hkl.l})` : '—';
+  ctx.fillText(`文件：${S.fileName} ｜ λ=${S.lambda.toFixed(4)} Å ｜ 反射：${S.meta.material || '—'} ${hklTxt} ｜ Chi ${chiMin.toFixed(1)}–${chiMaxPlotRaw.toFixed(1)}°，Phi ${phiMin.toFixed(1)}–${phiMax.toFixed(1)}° ｜ ${nPts} 点`, 88, 63);
+  ctx.restore();
+
+  const panelTitle = (txt, x) => {
+    ctx.save();
+    ctx.fillStyle = '#1b3a5c'; ctx.font = 'bold 13.5px "Segoe UI","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(txt, x, 96);
+    ctx.restore();
+  };
+
+  const R = 205, cyP = 405;
+  const cxA = 255, cxB = 730, cxC = 1215;
+  const chiMaxPlot = chiMax;
+  const invRange = 1 / (cmax - cmin);
+  const invChi = 1 / chiMaxPlot * R;
+
+  // ---- A: 极坐标散点图（LUT 缓存颜色，避免逐点拼字符串） ----
+  panelTitle('A · 极坐标散点图（原始点）', cxA);
+  const lutA = cmapLUT('inferno').css;
+  ctx.save();
+  // 低强度点按透明度渐隐：避免密集低计数点在极坐标下连成放射状“辐条”，真实强斑更醒目（仅视觉处理，不改数据）
+  for(let i = 0; i < nPts; i++){
+    let t = flatIntensity ? 1 : (counts[i] - cmin) * invRange;
+    if(t < 0) t = 0; else if(t > 1) t = 1;
+    if(!flatIntensity && t < 0.012) continue;
+    ctx.globalAlpha = flatIntensity ? 1 : Math.min(1, 0.12 + Math.pow(t, 0.4));
+    ctx.fillStyle = lutA[(t * 255 + 0.5) | 0];
+    const rad = phi[i] * Math.PI / 180;
+    const rr = chi[i] * invChi;
+    ctx.fillRect(cxA + rr * Math.cos(rad) - 1.5, cyP - rr * Math.sin(rad) - 1.5, 3.0, 3.0);
+  }
+  ctx.restore();
+  drawPolarFrame(ctx, cxA, cyP, R, chiMaxPlot);
+  drawColorbar(ctx, cxA - 135, 665, 270, 10, cmin, cmax, 'linear', 'inferno', true);
+
+  // ---- B: 极坐标插值热图（LUT + 圆内像素预计算） ----
+  panelTitle('B · 极坐标插值热图（log Counts）', cxB);
+  const D = R * 2;
+  if(!drawPoleFigure._off || drawPoleFigure._off.width !== D){
+    drawPoleFigure._off = document.createElement('canvas');
+    drawPoleFigure._off.width = D; drawPoleFigure._off.height = D;
+  }
+  const off = drawPoleFigure._off;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(D, D);
+  const data = img.data;
+  const refB = cmapLUT('plasma').lut;
+  let zmin = Math.log10(Math.max(1, cmin)), zmax = Math.log10(Math.max(cmax, 1));
+  if(zmax - zmin < 0.3) zmax = zmin + 0.3;
+  const invZ = 1 / (zmax - zmin);
+  // 预计算：像素 → 半径、chi、phi（只与像素坐标有关）
+  const pChi = new Float32Array(D * D).fill(-1);
+  const pPhi = new Float32Array(D * D);
+  const R2 = R * R;
+  for(let py = 0; py < D; py++){
+    const ly = py - R + 0.5;
+    for(let px = 0; px < D; px++){
+      const lx = px - R + 0.5;
+      const rr2 = lx * lx + ly * ly;
+      if(rr2 > R2) continue;
+      const chiV = Math.sqrt(rr2) / R * chiMaxPlot;
+      if(chiV < g.chiMin - 1e-9 || chiV > g.chiMax + 1e-9) continue;
+      let phiV = Math.atan2(-ly, lx) * 180 / Math.PI;
+      if(phiV < 0) phiV += 360;
+      const pidx = py * D + px;
+      pChi[pidx] = chiV; pPhi[pidx] = phiV;
+    }
+  }
+  const singleChi = g.singleChi || g.ny === 1;
+  for(let py = 0; py < D; py++){
+    for(let px = 0; px < D; px++){
+      const pidx = py * D + px;
+      const chiV = pChi[pidx];
+      if(chiV < 0) continue;
+      let v;
+      const ipf = pPhi[pidx] / g.dPhi;
+      const ip0 = Math.floor(ipf) % g.nPhi;
+      const tx = ipf - Math.floor(ipf);
+      const ip1 = (ip0 + 1) % g.nPhi;
+      if(singleChi){
+        if(Math.abs(chiV - g.chiMin) > 0.5) continue;
+        const v0 = g.vals[ip0], v1 = g.vals[ip1];
+        if(!isFinite(v0) || !isFinite(v1)) continue;
+        v = v0 * (1 - tx) + v1 * tx;
+      } else {
+        const fy = (chiV - g.chiMin) / g.dChi;
+        let iy0 = Math.floor(fy), ty = fy - iy0;
+        if(iy0 < 0){ iy0 = 0; ty = 0; }
+        if(iy0 > g.ny - 2){ iy0 = g.ny - 2; ty = 1; }
+        const o0 = iy0 * g.nPhi, o1 = (iy0 + 1) * g.nPhi;
+        const v00 = g.vals[o0 + ip0], v01 = g.vals[o0 + ip1];
+        const v10 = g.vals[o1 + ip0], v11 = g.vals[o1 + ip1];
+        if(!isFinite(v00) || !isFinite(v01) || !isFinite(v10) || !isFinite(v11)) continue;
+        v = (v00 * (1 - tx) + v01 * tx) * (1 - ty) + (v10 * (1 - tx) + v11 * tx) * ty;
+      }
+      let t = (Math.log10(v > 1 ? v : 1) - zmin) * invZ;
+      if(t < 0) t = 0; else if(t > 1) t = 1;
+      const li = ((t * 255 + 0.5) | 0) * 3;
+      const di = pidx * 4;
+      data[di] = refB[li]; data[di + 1] = refB[li + 1]; data[di + 2] = refB[li + 2]; data[di + 3] = 255;
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  ctx.drawImage(off, cxB - R, cyP - R);
+  drawPolarFrame(ctx, cxB, cyP, R, chiMaxPlot);
+  drawColorbar(ctx, cxB - 135, 665, 270, 10, cmin, cmax, 'log', 'plasma', true);
+
+  // ---- C: 直角坐标投影 ----
+  panelTitle('C · 直角坐标投影（x=Chi·cosΦ, y=Chi·sinΦ）', cxC);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(100,116,139,0.5)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cxC, cyP, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cxC - R, cyP); ctx.lineTo(cxC + R, cyP); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cxC, cyP - R); ctx.lineTo(cxC, cyP + R); ctx.stroke();
+  ctx.restore();
+  const lutC = cmapLUT('viridis').css;
+  ctx.save();
+  for(let i = 0; i < nPts; i++){
+    let t = flatIntensity ? 1 : (counts[i] - cmin) * invRange;
+    if(t < 0) t = 0; else if(t > 1) t = 1;
+    if(!flatIntensity && t < 0.012) continue;
+    ctx.globalAlpha = flatIntensity ? 1 : Math.min(1, 0.12 + Math.pow(t, 0.4));
+    ctx.fillStyle = lutC[(t * 255 + 0.5) | 0];
+    const rad = phi[i] * Math.PI / 180;
+    const rr = chi[i] * invChi;
+    ctx.fillRect(cxC + rr * Math.cos(rad) - 1.5, cyP - rr * Math.sin(rad) - 1.5, 3.0, 3.0);
+  }
+  ctx.restore();
+
+  // 在 A / C 图上标出最大强度点
+  const radMax = phi[imax] * Math.PI / 180, rrMax = chi[imax] * invChi;
+  for(const cx of [cxA, cxC]){
+    const mx = cx + rrMax * Math.cos(radMax), my = cyP - rrMax * Math.sin(radMax);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(mx, my, 6.5, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+    drawTextHalo(ctx, 'max', mx + 9, my - 8, '#111827', 'bold 11px "Segoe UI","Microsoft YaHei",sans-serif');
+  }
+
+  ctx.save();
+  ctx.fillStyle = '#475569'; ctx.font = '11px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('Chi·cosΦ', cxC, cyP + R + 12);
+  ctx.save(); ctx.translate(cxC - R - 16, cyP); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText('Chi·sinΦ', 0, 0); ctx.restore();
+  ctx.restore();
+  drawColorbar(ctx, cxC - 135, 665, 270, 10, cmin, cmax, 'linear', 'viridis', true);
+
+  // 最大值点标注
+  ctx.save();
+  ctx.fillStyle = '#334155'; ctx.font = '11.5px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`最大强度点：Chi=${chi[imax].toFixed(2)}°，Phi=${phi[imax].toFixed(2)}°，Counts=${counts[imax]}`, 88, H - 18);
+  ctx.restore();
+}
+
+function computePoleStats(){
+  const pole = S.pole, g = S.poleGrid;
+  const counts = pole.counts, chi = pole.chi, phi = pole.phi;
+  const n = counts.length;
+  let cmin = Infinity, cmax = -Infinity, imax = 0, sum = 0;
+  for(let i = 0; i < n; i++){
+    const c = counts[i]; sum += c;
+    if(c < cmin) cmin = c;
+    if(c > cmax){ cmax = c; imax = i; }
+  }
+  const sorted = counts.slice().sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  let phiMin = Infinity, phiMax = -Infinity, chiMin = Infinity, chiMax = -Infinity;
+  for(let i = 0; i < n; i++){
+    if(phi[i] < phiMin) phiMin = phi[i];
+    if(phi[i] > phiMax) phiMax = phi[i];
+    if(chi[i] < chiMin) chiMin = chi[i];
+    if(chi[i] > chiMax) chiMax = chi[i];
+  }
+  const chiSet = new Set(chi.map(v => +v.toFixed(2)));
+  return {
+    n, cmin, cmax, imax, median, mean: sum / Math.max(1, n),
+    chiMin, chiMax, nChi: chiSet.size, phiMin, phiMax,
+    ny: g ? g.ny : 0, nPhiBins: g ? g.nPhi : 0, coverage: g ? g.coverage : 0,
+    chiStep: g ? g.chiStep : null, phiStep: g ? g.phiStep : null, singleChi: g ? g.singleChi : false
+  };
+}
+
+function updatePoleUI(){
+  const meta = S.meta, st = computePoleStats();
+  const pole = S.pole;
+  const hklTxt = meta.hkl ? `(${meta.hkl.h}${meta.hkl.k}${meta.hkl.l})` : '—';
+  const maxChi = pole.chi[st.imax], maxPhi = pole.phi[st.imax];
+  $id('fileName').textContent = S.fileName;
+  $id('metaBar').innerHTML = [
+    `<span class="rsm-chip"><b>类型</b> 极图 Pole Figure</span>`,
+    `<span class="rsm-chip"><b>扫描块</b> ${meta.nScans}</span>`,
+    `<span class="rsm-chip"><b>点数</b> ${st.n.toLocaleString()}</span>`,
+    `<span class="rsm-chip"><b>λ</b> ${S.lambda.toFixed(4)} Å</span>`,
+    `<span class="rsm-chip"><b>反射</b> ${meta.material || '—'} ${hklTxt}</span>`
+  ].join('');
+
+  const elSum = $id('poleSummary');
+  if(elSum){
+    const ratio = st.cmax / Math.max(st.median, 1);
+    elSum.innerHTML = `
+      <div class="rsm-stat">
+        <div class="k">数据规模</div>
+        <div class="v">${st.n.toLocaleString()} <span style="font-size:13px;color:#8a7f72;font-weight:500">点</span></div>
+        <div class="s">${meta.nScans} 个扫描块；${st.nChi} 个 Chi 层（${st.chiMin.toFixed(1)}°–${st.chiMax.toFixed(1)}°）<br>Phi ${st.phiMin.toFixed(1)}°–${st.phiMax.toFixed(1)}°</div>
+      </div>
+      <div class="rsm-stat">
+        <div class="k">强度统计</div>
+        <div class="v">${st.cmax.toFixed(0)} <span style="font-size:13px;color:#8a7f72;font-weight:500">max counts</span></div>
+        <div class="s">计数 ${st.cmin} ~ ${st.cmax}；中位数 ${st.median.toFixed(1)}；均值 ${st.mean.toFixed(1)}<br>峰/背比 ${ratio.toFixed(0)}：1</div>
+      </div>
+      <div class="rsm-stat">
+        <div class="k">最大强度位置</div>
+        <div class="v">Chi = ${maxChi.toFixed(2)}°</div>
+        <div class="s">Phi = ${maxPhi.toFixed(2)}°；该点 Counts = ${pole.counts[st.imax]}<br>方位角按原始 Phi 读数绘制（周期 360°），强度为原始计数</div>
+      </div>
+      <div class="rsm-stat">
+        <div class="k">极图重采样网格</div>
+        <div class="v">${st.ny} × ${st.nPhiBins}</div>
+        <div class="s">Chi 步长 ${st.chiStep != null ? st.chiStep.toFixed(2) + '°' : '—'}；Phi 采样步长 ${st.phiStep != null ? st.phiStep.toFixed(2) + '°' : '—'}<br>网格填充率 ${(st.coverage * 100).toFixed(1)}%${st.singleChi ? '；单层 Chi（按环绘制）' : ''}</div>
+      </div>`;
+  }
+
+  const qc = [];
+  qc.push(`<span class="rsm-badge ok">通过</span><span>共解析 ${st.n.toLocaleString()} 个极图数据点；Chi 范围 ${st.chiMin.toFixed(2)}°–${st.chiMax.toFixed(2)}°（${st.nChi} 个 Chi 层），Phi 范围 ${st.phiMin.toFixed(1)}°–${st.phiMax.toFixed(1)}°。</span>`);
+  qc.push(`<span class="rsm-badge ok">强度</span><span>计数范围 ${st.cmin} ~ ${st.cmax}，中位数 ${st.median.toFixed(1)}，峰/背比约 ${(st.cmax / Math.max(st.median, 1)).toFixed(0)}：1；最大强度点 Chi=${maxChi.toFixed(2)}°，Phi=${maxPhi.toFixed(2)}°。</span>`);
+  qc.push(`<span class="rsm-badge ${st.coverage >= 0.7 ? 'ok' : 'warn'}">${st.coverage >= 0.7 ? '覆盖' : '注意'}</span><span>重采样网格 ${st.ny} × ${st.nPhiBins}，原始 bin 填充率 ${(st.coverage * 100).toFixed(1)}%；Phi 分箱按实际采样步长自适应（${st.phiStep != null ? st.phiStep.toFixed(2) + '°' : '—'}）。</span>`);
+  qc.push(`<span class="rsm-badge info">提示</span><span>极图用于判断面内取向对称性；如需定量织构（ODF / 极密度），需完整极图测量与修正，不能仅凭单张极图定量。</span>`);
+  $id('qcList').innerHTML = qc.join('');
+
+  const kv = [
+    ['文件', S.fileName],
+    ['类型', 'Pole Figure（Chi / Phi）'],
+    ['扫描块数', String(meta.nScans)],
+    ['数据点数', String(st.n)],
+    ['波长 kAlpha1', `${S.lambda.toFixed(7)} Å`],
+    ['单色器 / 样品台', [meta.mono || '', meta.stage].filter(Boolean).join('；') || '—'],
+    ['程序', meta.program || '—'],
+    ['衍射仪', meta.diffractometer || '—'],
+    ['反射 / 材料', `${meta.material || '—'} ${hklTxt}`],
+    ['标称晶胞 (解析)', meta.cell ? `a=${meta.cell.a} Å, c=${meta.cell.c} Å` : '—'],
+    ['重采样网格', `${st.ny} (Chi) × ${st.nPhiBins} (Phi)；bin 填充率 ${(st.coverage * 100).toFixed(1)}%`]
+  ];
+  $id('metaKV').innerHTML = kv.map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('');
+}
+
+function recomputePole(){
+  setError('');
+  S.poleGrid = buildPoleGrid(S.pole);
+  drawPoleFigure();
+  updatePoleUI();
+}
+
+/* ============================================================
+ *  CSV / 报告文本构建（导出与 ZIP / Word 共用）
+ * ============================================================ */
+function buildPoleCSV(){
+  if(!S.pole) return '';
+  const rows = ['Chi_deg,Phi_deg,Counts'];
+  for(let i = 0; i < S.pole.counts.length; i++){
+    rows.push(`${S.pole.chi[i].toFixed(4)},${S.pole.phi[i].toFixed(4)},${S.pole.counts[i]}`);
+  }
+  return rows.join('\n');
+}
+function buildQSpaceCSV(){
+  if(!S.gridA) return '';
+  const prep = prepareScans(S.useCorr, S.offsets);
+  const rows = ['Omega_deg,TwoTheta_deg,Qx_Ainv,Qz_Ainv,Counts'];
+  for(const sc of prep){
+    for(let i = 0; i < sc.counts.length; i++){
+      const [qx, qz] = qFromAngles(sc.omega[i], sc.tt[i], S.lambda);
+      rows.push(`${sc.omega[i].toFixed(5)},${sc.tt[i].toFixed(5)},${qx.toFixed(6)},${qz.toFixed(6)},${sc.counts[i]}`);
+    }
+  }
+  return rows.join('\n');
+}
+function buildCutsCSV(){
+  if(!S.gridA) return '';
+  const lines = [];
+  lines.push('# RSM 切线剖面（坐标、计数、以及拟合曲线的 y 值）');
+  lines.push(`# 文件,${S.fileName}`);
+  lines.push(`# 模式,${S.useCorr ? 'offset_corrected' : 'raw'}`);
+  lines.push('# 切线类型,固定值,坐标(deg),Counts,拟合曲线(所有峰叠加)');
+  const rowsFor = (type, fixedVal, profile, peaks) => {
+    const out = [];
+    for(let i = 0; i < profile.x.length; i++){
+      const xv = profile.x[i];
+      const yv = profile.y[i];
+      if(!isFinite(yv)) continue;
+      let fitVal = '';
+      const inside = peaks.filter(pk => xv >= pk.xLo && xv <= pk.xHi);
+      if(inside.length){
+        let s = 0, w = 0;
+        for(const pk of peaks){
+          if(xv >= pk.xLo && xv <= pk.xHi){ s += pvModel(pk.fit.params, xv, pk.fit.x0); w++; }
+        }
+        fitVal = (s / w).toFixed(3);
+      }
+      out.push(`${type},${fixedVal.toFixed(4)},${xv.toFixed(5)},${yv.toFixed(2)},${fitVal}`);
+    }
+    return out;
+  };
+  lines.push(...rowsFor('omega_cut_fixed_2theta', S.cutT, S.omegaCut.profile, S.omegaCut.peaks));
+  lines.push(...rowsFor('2theta_cut_fixed_omega', S.cutW, S.ttCut.profile, S.ttCut.peaks));
+  return lines.join('\n');
+}
+function buildPeaksCSV(){
+  if(!S.gridA) return '';
+  const head = ['index', 'cut_type', 'fixed_value_deg', 'peak_position_deg', 'fwhm_deg', 'fwhm_err_deg',
+    'deltaQ_Ainv', 'Qx_Ainv', 'Qz_Ainv', 'd_A', 'amplitude', 'eta', 'R2', 'xLo', 'xHi'];
+  const rows = [head.join(',')];
+  let idx = 1;
+  const push = (type, fixedVal, peaks) => {
+    for(const pk of peaks){
+      rows.push([idx++, type, fixedVal.toFixed(4), pk.center.toFixed(5), pk.fwhm.toFixed(5),
+        isFinite(pk.fwhmErr) ? pk.fwhmErr.toFixed(5) : '', pk.fwhmQ.toFixed(6),
+        pk.qx.toFixed(6), pk.qz.toFixed(6), pk.d.toFixed(5), pk.A.toFixed(2),
+        pk.eta.toFixed(3), isFinite(pk.r2) ? pk.r2.toFixed(5) : '',
+        pk.xLo.toFixed(4), pk.xHi.toFixed(4)].join(','));
+    }
+  };
+  push('omega_cut_fixed_2theta', S.cutT, S.omegaCut.peaks);
+  push('2theta_cut_fixed_omega', S.cutW, S.ttCut.peaks);
+  return rows.join('\n');
+}
+function buildRsmReportMd(){
+  if(!S.gridA) return '';
+  const meta = S.meta;
+  const st = computeMainStats();
+  const dateStr = new Date().toLocaleString('zh-CN');
+  const hklTxt = meta.hkl ? `(${meta.hkl.h}${meta.hkl.k}${meta.hkl.l})` : '—';
+  const L = [];
+  L.push(`# RSM 分析报告：${S.fileName}`);
+  L.push('');
+  L.push(`- 生成时间：${dateStr}`);
+  L.push(`- 扫描几何：${GEOM_NAME[meta.geom] || meta.geom}`);
+  L.push(`- 扫描块：${meta.nScans} × ${S.scans[0].counts.length} 点，共 ${st.total} 点`);
+  L.push(`- 波长：${S.lambda.toFixed(7)} Å`);
+  L.push(`- 反射 / 材料：${meta.material || '—'} ${hklTxt}`);
+  L.push(`- 角度模式：${S.useCorr ? `偏移修正（ΔΩ=${S.offsets.omega}°, Δ2θ=${S.offsets.tt}°）` : '原始读数'}`);
+  L.push(`- 计数：max=${st.maxC}, min=${st.minC}, median=${st.median.toFixed(2)}, mean=${st.mean.toFixed(2)}, zeros=${(st.zeros / st.total * 100).toFixed(2)}%`);
+  const maxW = st.maxPos.omega + (S.useCorr ? S.offsets.omega : 0);
+  const maxT = st.maxPos.tt + (S.useCorr ? S.offsets.tt : 0);
+  const [mqx, mqz] = qFromAngles(maxW, maxT, S.lambda);
+  const mainDrep = 2 * Math.PI / Math.hypot(mqx, mqz);
+  const cTxt = (meta.hkl && meta.hkl.h === 0 && meta.hkl.k === 0 && meta.hkl.l > 0) ? `，c = l·d = ${meta.hkl.l}·d = ${(meta.hkl.l * mainDrep).toFixed(5)} Å` : '';
+  L.push(`- 最强数据点：Ω=${maxW.toFixed(4)}°, 2θ=${maxT.toFixed(4)}°，counts=${st.maxC}；Qx=${mqx.toFixed(5)}, Qz=${mqz.toFixed(5)} Å⁻¹，d=${mainDrep.toFixed(5)} Å${cTxt}`);
+  L.push('');
+  L.push('## 当前切线位置');
+  L.push(`- 切线交点：Ω = ${S.cutW.toFixed(4)}°，2θ = ${S.cutT.toFixed(4)}°`);
+  L.push('');
+  L.push('## 峰拟合结果（伪 Voigt，未扣仪器展宽）');
+  L.push('');
+  L.push('| # | 切线 | 峰位 (°) | FWHM (°) | ΔQ (Å⁻¹) | Qx (Å⁻¹) | Qz (Å⁻¹) | d (Å) | 峰高 A | η | R² |');
+  L.push('|---|---|---|---|---|---|---|---|---|---|---|');
+  let idx = 1;
+  const push = (name, peaks) => {
+    for(const pk of peaks){
+      L.push(`| ${idx++} | ${name} | ${pk.center.toFixed(4)} | ${pk.fwhm.toFixed(4)}${isFinite(pk.fwhmErr) ? ' ± ' + pk.fwhmErr.toFixed(4) : ''} | ${pk.qLabel}=${pk.fwhmQ.toFixed(5)} | ${pk.qx.toFixed(5)} | ${pk.qz.toFixed(5)} | ${pk.d.toFixed(4)} | ${pk.A.toFixed(1)} | ${pk.eta.toFixed(2)} | ${fmt(pk.r2, 4)} |`);
+    }
+  };
+  push(`Ω 切线 @ 2θ=${S.cutT.toFixed(3)}°`, S.omegaCut.peaks);
+  push(`2θ 切线 @ Ω=${S.cutW.toFixed(3)}°`, S.ttCut.peaks);
+  if(idx === 1) L.push('| — | 当前切线未识别到显著峰 | — | — | — | — | — | — | — | — | — |');
+  L.push('');
+  L.push('## 判读边界');
+  L.push('- 不预设薄膜层数与种类，所有峰为自动识别（阈值约为峰值振幅的 7%，最多保留 5 个显著峰）。');
+  L.push('- 对称 002 RSM 不能单独给出面内晶格常数与弛豫度，需配合非对称 RSM 或极图。');
+  L.push('- FWHM 为表观宽度，受晶粒尺寸、微应变、镶嵌分布与仪器展宽共同影响，未做仪器展宽扣除。');
+  L.push('- 仪器偏移默认沿用原始读数；偏移模式为按文件注释数值平移的对照结果。');
+  L.push('- 未对原始计数做修补或平滑（平滑仅用于找峰检测，拟合用原始计数）。');
+  L.push('');
+  return L.join('\n');
+}
+function buildPoleReportMd(){
+  if(!S.pole) return '';
+  const meta = S.meta, st = computePoleStats(), pole = S.pole;
+  const hklTxt = meta.hkl ? `(${meta.hkl.h}${meta.hkl.k}${meta.hkl.l})` : '—';
+  const L = [];
+  L.push(`# 极图 (Pole Figure) 分析报告：${S.fileName}`);
+  L.push('');
+  L.push(`- 生成时间：${new Date().toLocaleString('zh-CN')}`);
+  L.push(`- 类型：Pole Figure（Chi / Phi）`);
+  L.push(`- 扫描块：${meta.nScans}，数据点数：${st.n}`);
+  L.push(`- 波长：${S.lambda.toFixed(7)} Å`);
+  L.push(`- 反射 / 材料：${meta.material || '—'} ${hklTxt}`);
+  L.push(`- Chi 范围：${st.chiMin.toFixed(2)}°–${st.chiMax.toFixed(2)}°（${st.nChi} 个 Chi 层）；Phi 范围：${st.phiMin.toFixed(2)}°–${st.phiMax.toFixed(2)}°`);
+  L.push(`- 强度：max=${st.cmax}，min=${st.cmin}，median=${st.median.toFixed(2)}，mean=${st.mean.toFixed(2)}，峰/背比=${(st.cmax / Math.max(st.median, 1)).toFixed(0)}：1`);
+  L.push(`- 最大强度点：Chi=${pole.chi[st.imax].toFixed(2)}°，Phi=${pole.phi[st.imax].toFixed(2)}°，Counts=${pole.counts[st.imax]}`);
+  L.push(`- 重采样网格：${st.ny} (Chi) × ${st.nPhiBins} (Phi)，bin 填充率 ${(st.coverage * 100).toFixed(1)}%；Phi 采样步长 ${st.phiStep != null ? st.phiStep.toFixed(2) + '°' : '—'}`);
+  L.push('');
+  L.push('## 判读边界');
+  L.push('- 极图展示衍射强度随样品倾斜角 Chi 与面内方位角 Phi 的分布，用于判断面内取向 / 织构对称性，不等同于完整 ODF 定量。');
+  L.push('- 本工具不修改原始计数与角度；插值仅用于热图显示，原始数据点用于散点图与 CSV 导出。');
+  L.push('- Pole Figure 的物相判定仍需结合 2θ 扫描与标准卡片；单张极图不能独立确证物相。');
+  L.push('');
+  return L.join('\n');
+}
+
+/* ============================================================
+ *  下载工具
+ * ============================================================ */
+function downloadBlob(name, content, mime){
+  const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function downloadCanvas(id, name){
+  const cv = $id(id);
+  if(!cv) return;
+  cv.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }, 'image/png');
+}
+function canvasBlob(cv){ return new Promise(res => cv.toBlob(res, 'image/png')); }
+function baseNoExt(name){ return (name || '').replace(/\.[^.]+$/, ''); }
+
+function downloadCutsCSV(){ if(S.gridA) downloadBlob(`${baseNoExt(S.fileName)}_cuts.csv`, buildCutsCSV(), 'text/csv;charset=utf-8'); }
+function downloadPeaksCSV(){ if(S.gridA) downloadBlob(`${baseNoExt(S.fileName)}_peaks.csv`, '\ufeff' + buildPeaksCSV(), 'text/csv;charset=utf-8'); }
+function downloadQSpaceCSV(){ if(S.gridA) downloadBlob(`${baseNoExt(S.fileName)}_qspace.csv`, '\ufeff' + buildQSpaceCSV(), 'text/csv;charset=utf-8'); }
+function downloadPoleCSV(){ if(S.pole) downloadBlob(`${baseNoExt(S.fileName)}_pole.csv`, '\ufeff' + buildPoleCSV(), 'text/csv;charset=utf-8'); }
+function downloadReport(){
+  if(S.mode === 'pole'){
+    if(!S.pole) return;
+    downloadBlob(`${baseNoExt(S.fileName)}_pole_report.md`, buildPoleReportMd(), 'text/markdown;charset=utf-8');
+  } else {
+    if(!S.gridA) return;
+    downloadBlob(`${baseNoExt(S.fileName)}_report.md`, buildRsmReportMd(), 'text/markdown;charset=utf-8');
+  }
+}
+
+/* ============================================================
+ *  状态 / 文件集合管理
+ * ============================================================ */
+const FILES = [];
+let activeIdx = -1;
+
+function wrapEl(){ return document.getElementById('xRsm'); }
+function escHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function setError(msg){
+  const box = $id('errBox');
+  if(!box) return;
+  if(!msg){ box.style.display = 'none'; box.textContent = ''; return; }
+  box.style.display = 'block'; box.textContent = msg;
+}
+
+function applyModeUI(){
+  const isPole = S.mode === 'pole';
+  const host = wrapEl();
+  if(!host) return;
+  host.querySelectorAll('.rsm-only').forEach(el => { el.hidden = isPole; });
+  host.querySelectorAll('.rsm-pole-only').forEach(el => { el.hidden = !isPole; });
+}
+
+function resetStateFromParsed(parsed){
+  S.parsed = parsed;
+  S.mode = parsed.mode || 'rsm';
+  S.scans = parsed.scans || null;
+  S.pole = parsed.pole || null;
+  S.poleGrid = null;
+  S.lambda = parsed.lambda;
+  S.meta = parsed.meta;
+  S.useCorr = false;
+  S.offsets = { omega: (parsed.meta.offsets && parsed.meta.offsets.omega) || 0, tt: (parsed.meta.offsets && parsed.meta.offsets.tt) || 0 };
+  S.gridA = null; S.gridQ = null; S.view = null; S.qview = null;
+  S.omegaCut = null; S.ttCut = null; S.cutW = 0; S.cutT = 0;
+  S.flipQx = false; S.layout = null;
+  S.viewMode = 'full'; S.cmap = 'jet'; S.scale = 'log';
+  $id('chkCorr').checked = false;
+  $id('inpOffW').value = (S.offsets.omega || 0).toFixed(4);
+  $id('inpOffT').value = (S.offsets.tt || 0).toFixed(4);
+  $id('selView').value = S.viewMode;
+  $id('selCmap').value = S.cmap;
+  $id('selScale').value = S.scale;
+  $id('chkFlipQx').checked = S.flipQx;
+}
+
+function activateFile(idx){
+  if(idx < 0 || idx >= FILES.length) return;
+  activeIdx = idx;
+  const rec = FILES[idx];
+  S.fileName = rec.fileName;
+  resetStateFromParsed(rec.parsed);
+  applyModeUI();
+  const sel = $id('fileSel');
+  if(sel) sel.value = String(idx);
+  setError('');
+  if(S.mode === 'pole') recomputePole();
+  else recomputeAll(false);
+}
+
+function setFiles(list){
+  FILES.length = 0;
+  (list || []).forEach(it => FILES.push(it));
+  const section = wrapEl();
+  if(!section) return;
+  if(!FILES.length){ section.classList.add('hidden'); activeIdx = -1; return; }
+  const sel = $id('fileSel'), bar = $id('fileBar');
+  if(FILES.length > 1){
+    bar.hidden = false;
+    sel.innerHTML = FILES.map((f, i) => `<option value="${i}">${escHtml(f.fileName)}（${f.parsed.mode === 'pole' ? '极图' : 'RSM'}）</option>`).join('');
+  } else {
+    bar.hidden = true; sel.innerHTML = '';
+  }
+  section.classList.remove('hidden');
+  try { activateFile(0); }
+  catch(err){
+    console.error(err);
+    setError('RSM / 极图分析失败：' + (err && err.message ? err.message : err));
+  }
+}
+
+function clear(){
+  FILES.length = 0; activeIdx = -1;
+  const section = wrapEl();
+  if(section) section.classList.add('hidden');
+  setError('');
+}
+
+/* ============================================================
+ *  自动识别：omega / 2theta（返回 mode:null 走曲线流程） / rsm / pole
+ * ============================================================ */
+function inspectXml(text, fileName){
+  const fname = (fileName || '').toLowerCase();
+  const head = text.slice(0, 16000);
+  const poleHint = /(^|[^a-z])(pf|pole)([^a-z]|$)/.test(fname) ||
+    /measurementType="[^"]*pole/i.test(head) || /pole\s*figure/i.test(head);
+  try {
+    const pp = parsePoleXRDML(text);
+    const chiSet = new Set(pp.pole.chi.map(v => Math.round(v * 100) / 100));
+    if(poleHint) return { mode: 'pole', why: 'XRDML 极图特征（Texture pole figure / 文件名标注）' };
+    if(chiSet.size >= 2) return { mode: 'pole', why: `XRDML 含 ${chiSet.size} 个 Chi 层的 Phi 极图扫描` };
+  } catch(e){}
+  let blocks = 0, valid = 0, singleGeom = null;
+  try {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    const all = (name, root = doc) => Array.from(root.getElementsByTagNameNS('*', name));
+    const txt = el => el ? el.textContent.trim() : '';
+    const scans = all('scan');
+    blocks = scans.length;
+    for(const b of scans){
+      const pos = {};
+      for(const p of all('positions', b)){
+        const axis = p.getAttribute('axis');
+        const sp = all('startPosition', p)[0], ep = all('endPosition', p)[0], cp = all('commonPosition', p)[0];
+        pos[axis] = {
+          start: sp ? parseFloat(txt(sp)) : null,
+          end: ep ? parseFloat(txt(ep)) : null,
+          common: cp ? parseFloat(txt(cp)) : null
+        };
+      }
+      if(!pos.Omega || !pos['2Theta']) continue;
+      if(!all('counts', b)[0]) continue;
+      const o = pos.Omega, t = pos['2Theta'];
+      const isRange = a => a && a.start !== null && a.end !== null && Math.abs(a.end - a.start) > 0;
+      const isCommon = a => a && a.common !== null && isFinite(a.common);
+      let geom = null;
+      if(isRange(o) && isRange(t)) geom = 'coupled';
+      else if(isCommon(o) && isRange(t)) geom = 'fixed_omega';
+      else if(isCommon(t) && isRange(o)) geom = 'fixed_2theta';
+      if(geom){ valid++; if(blocks === 1) singleGeom = geom; }
+    }
+  } catch(e){}
+  // 只有 ≥2 个有效 scan 块才是 RSM；单块（固定 2θ 扫 Ω / 固定 Ω 或耦合扫 2θ）分别属于 Omega 摇摆曲线 / 2θ-ω 扫描
+  if(valid >= 2) return { mode: 'rsm', why: `XRDML 含 ${valid} 个扫描块（二维映射）` };
+  return null;
+}
+
+function inspectText(content, fileName){
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim())
+    .filter(l => l && !l.startsWith('#') && !l.startsWith('//') && !l.startsWith('%'));
+  if(lines.length < 3) return null;
+  const split = l => l.split(/[\s,;\t]+/).filter(Boolean);
+  const isNum = t => isFinite(parseFloat(t));
+  const first = split(lines[0]);
+  if(!(first.length >= 3 && first.slice(0, 3).every(isNum))){
+    const h = first.map(t => t.toLowerCase());
+    const hasO = h.some(t => t.includes('omega') || t.includes('ω'));
+    const hasT = h.some(t => t.includes('2theta') || t.includes('2θ') || t.includes('twotheta') || t.includes('tth'));
+    const hasC = h.some(t => t.includes('count') || t.includes('intens') || t.includes('cps'));
+    if(hasO && hasT && hasC) return { mode: 'rsm', why: '三列文本表头含 Omega / 2Theta / Counts' };
+    return null;
+  }
+  if(first.length >= 3){
+    // 三列数值：检查是否构成 (Ω, 2θ) 网格（RSM 映射），而不是单条曲线带误差列
+    const rows = [];
+    for(let i = 0; i < lines.length && rows.length < 4000; i++){
+      const p = split(lines[i]);
+      if(p.length < 3) continue;
+      const a = parseFloat(p[0]), b = parseFloat(p[1]), c = parseFloat(p[2]);
+      if(isFinite(a) && isFinite(b) && isFinite(c)) rows.push([a, b, c]);
+    }
+    if(rows.length >= 12){
+      const u0 = new Set(), u1 = new Set();
+      for(const r of rows){ u0.add(r[0].toFixed(4)); u1.add(r[1].toFixed(4)); }
+      if(u0.size >= 2 && u1.size >= 2 && u0.size <= 400 && u1.size <= 400 && rows.length >= 0.5 * u0.size * u1.size){
+        return { mode: 'rsm', why: `三列网格数据（${u0.size}×${u1.size} 映射）` };
+      }
+    }
+  }
+  return null;
+}
+
+function detect(fileName, text, manualMode){
+  const trimmed = (text || '').replace(/^\uFEFF/, '').trimStart();
+  const isXml = trimmed.startsWith('<') || /\.(xrdml|xml)$/i.test(fileName || '');
+  const mm = manualMode || 'auto';
+  if(mm === 'omega' || mm === '2theta') return { mode: null, curve: true, why: '手动指定' };
+  if(isXml){
+    if(mm === 'pole') return { mode: 'pole', why: '手动指定极图' };
+    if(mm === 'rsm') return { mode: 'rsm', why: '手动指定 RSM' };
+    const x = inspectXml(text, fileName);
+    if(x) return x;
+    return { mode: null, curve: true };
+  }
+  if(mm === 'pole') throw new Error('极图（Pole Figure）仅支持 XRDML / XML 文件');
+  if(mm === 'rsm') return { mode: 'rsm', why: '手动指定 RSM' };
+  const t = inspectText(text, fileName);
+  if(t) return t;
+  return { mode: null, curve: true };
+}
+
+function parse(mode, text, fileName){
+  const trimmed = (text || '').replace(/^\uFEFF/, '').trimStart();
+  const isXml = trimmed.startsWith('<') || /\.(xrdml|xml)$/i.test(fileName || '');
+  if(mode === 'pole') return parsePoleXRDML(text);
+  if(isXml) return parseXRDML(text);
+  return parseTableText(text);
+}
+
+function describeAll(){
+  return FILES.map((rec, i) => {
+    const p = rec.parsed, meta = p.meta;
+    const isPole = p.mode === 'pole';
+    const nPts = isPole ? p.pole.counts.length : p.scans.reduce((s, sc) => s + sc.counts.length, 0);
+    const geomName = isPole ? '极图 (Chi–Phi)' : (GEOM_NAME[meta.geom] || meta.geom);
+    const d = {
+      fileName: rec.fileName, mode: p.mode, why: rec.why || '', geomName,
+      nScans: meta.nScans, nPts, active: i === activeIdx, detail: '—'
+    };
+    if(i === activeIdx){
+      try {
+        if(isPole){
+          const st = computePoleStats();
+          d.detail = `Chi ${st.chiMin.toFixed(1)}–${st.chiMax.toFixed(1)}°，Phi ${st.phiMin.toFixed(0)}–${st.phiMax.toFixed(0)}°；最大强度点 Chi=${p.pole.chi[st.imax].toFixed(1)}°, Phi=${p.pole.phi[st.imax].toFixed(1)}°`;
+        } else if(S.gridA && S.omegaCut && S.ttCut){
+          const a = S.omegaCut.peaks[0], b = S.ttCut.peaks[0];
+          d.detail = `切线 Ω=${S.cutW.toFixed(3)}°, 2θ=${S.cutT.toFixed(3)}°；Ω切主峰 FWHM ${a ? a.fwhm.toFixed(3) + '°' : '—'}，2θ切主峰 FWHM ${b ? b.fwhm.toFixed(3) + '°' : '—'}`;
+        }
+      } catch(e){ d.detail = '—'; }
+    }
+    return d;
+  });
+}
+
+/* 收集导出素材：逐文件重算 → 导出图 / CSV / 报告，最后恢复当前文件 */
+async function collectExports(){
+  if(!FILES.length) return { entries: [], summaryCsv: '' };
+  const keep = activeIdx;
+  const entries = [];
+  for(let i = 0; i < FILES.length; i++){
+    activateFile(i);
+    const base = baseNoExt(S.fileName);
+    const entry = {
+      fileName: S.fileName, base, mode: S.mode,
+      geomName: S.mode === 'pole' ? '极图 (Chi–Phi)' : (GEOM_NAME[S.meta.geom] || S.meta.geom),
+      lines: [], peaks: [], poleTable: null, images: [], files: []
+    };
+    if(S.mode === 'pole'){
+      const st = computePoleStats(), pole = S.pole;
+      entry.lines = [
+        `类型：极图 Pole Figure（${S.meta.nScans} 个扫描块，${st.n} 点）`,
+        `Chi ${st.chiMin.toFixed(2)}°–${st.chiMax.toFixed(2)}°（${st.nChi} 层）；Phi ${st.phiMin.toFixed(2)}°–${st.phiMax.toFixed(2)}°`,
+        `强度 max ${st.cmax} / min ${st.cmin} / median ${st.median.toFixed(1)}，峰/背比 ${(st.cmax / Math.max(st.median, 1)).toFixed(0)}：1`,
+        `最大强度点：Chi=${pole.chi[st.imax].toFixed(2)}°，Phi=${pole.phi[st.imax].toFixed(2)}°，Counts=${pole.counts[st.imax]}`,
+        `重采样网格 ${st.ny}×${st.nPhiBins}，填充率 ${(st.coverage * 100).toFixed(1)}%`
+      ];
+      entry.poleTable = {
+        headers: ['项目', '数值'],
+        rows: [
+          ['数据点数', String(st.n)],
+          ['Chi 范围', `${st.chiMin.toFixed(2)}° – ${st.chiMax.toFixed(2)}°（${st.nChi} 层）`],
+          ['Phi 范围', `${st.phiMin.toFixed(2)}° – ${st.phiMax.toFixed(2)}°`],
+          ['强度 max / median', `${st.cmax} / ${st.median.toFixed(1)}`],
+          ['最大强度点', `Chi ${pole.chi[st.imax].toFixed(2)}°，Phi ${pole.phi[st.imax].toFixed(2)}°`],
+          ['网格填充率', `${st.ny}×${st.nPhiBins}，${(st.coverage * 100).toFixed(1)}%`]
+        ]
+      };
+      entry.images.push({ name: `${base}_pole.png`, blob: await canvasBlob($id('figPole')), w: $id('figPole').width, h: $id('figPole').height });
+      entry.files.push({ name: `${base}_pole.csv`, text: '\ufeff' + buildPoleCSV() });
+      entry.files.push({ name: `${base}_report.md`, text: buildPoleReportMd() });
+    } else {
+      const st = computeMainStats(), meta = S.meta;
+      const hklTxt = meta.hkl ? `(${meta.hkl.h}${meta.hkl.k}${meta.hkl.l})` : '—';
+      const maxW = st.maxPos.omega + (S.useCorr ? S.offsets.omega : 0);
+      const maxT = st.maxPos.tt + (S.useCorr ? S.offsets.tt : 0);
+      const [mqx, mqz] = qFromAngles(maxW, maxT, S.lambda);
+      const mainD = 2 * Math.PI / Math.hypot(mqx, mqz);
+      entry.lines = [
+        `扫描几何：${entry.geomName}；${meta.nScans} × ${S.scans[0].counts.length} 点`,
+        `λ = ${S.lambda.toFixed(4)} Å；反射：${meta.material || '—'} ${hklTxt}；角度模式：${S.useCorr ? '偏移修正' : '原始读数'}`,
+        `当前切线：Ω = ${S.cutW.toFixed(3)}°，2θ = ${S.cutT.toFixed(3)}°；最强点 2θ=${maxT.toFixed(3)}°, Ω=${maxW.toFixed(3)}°, counts=${st.maxC}，d = ${mainD.toFixed(4)} Å`,
+        `Ω 切线主峰 FWHM ${S.omegaCut.peaks[0] ? S.omegaCut.peaks[0].fwhm.toFixed(4) + '°' : '—'}；2θ 切线主峰 FWHM ${S.ttCut.peaks[0] ? S.ttCut.peaks[0].fwhm.toFixed(4) + '°' : '—'}（伪 Voigt，未扣仪器展宽）`
+      ];
+      const pushPeaks = (cutName, peaks) => {
+        for(const pk of peaks){
+          entry.peaks.push({
+            cut: cutName, center: pk.center, fwhm: pk.fwhm, fwhmErr: pk.fwhmErr,
+            dQ: `${pk.qLabel}=${pk.fwhmQ.toFixed(5)}`, qx: pk.qx, qz: pk.qz, d: pk.d,
+            A: pk.A, eta: pk.eta, r2: pk.r2
+          });
+        }
+      };
+      pushPeaks(`Ω 切线 @2θ=${S.cutT.toFixed(3)}°`, S.omegaCut.peaks);
+      pushPeaks(`2θ 切线 @Ω=${S.cutW.toFixed(3)}°`, S.ttCut.peaks);
+      entry.images.push({ name: `${base}_angle.png`, blob: await canvasBlob($id('figAngle')), w: $id('figAngle').width, h: $id('figAngle').height });
+      entry.images.push({ name: `${base}_Q.png`, blob: await canvasBlob($id('figQ')), w: $id('figQ').width, h: $id('figQ').height });
+      entry.files.push({ name: `${base}_peaks.csv`, text: '\ufeff' + buildPeaksCSV() });
+      entry.files.push({ name: `${base}_cuts.csv`, text: buildCutsCSV() });
+      entry.files.push({ name: `${base}_qspace.csv`, text: '\ufeff' + buildQSpaceCSV() });
+      entry.files.push({ name: `${base}_report.md`, text: buildRsmReportMd() });
+    }
+    entries.push(entry);
+  }
+  activateFile(keep);
+  // RSM 汇总 CSV
+  const sumHead = ['文件', '类型', '判断依据', '扫描几何', '扫描块', '点数', '波长(A)', '强度/主峰信息'];
+  const sumRows = [sumHead];
+  for(const ex of entries){
+    const rec = FILES.find(f => f.fileName === ex.fileName);
+    const p = rec ? rec.parsed : null;
+    const info = ex.mode === 'pole'
+      ? ex.lines[2] + '；' + ex.lines[3]
+      : ex.lines[2] + '；' + ex.lines[3];
+    sumRows.push([
+      ex.fileName, ex.mode === 'pole' ? 'pole' : 'rsm', (rec && rec.why) || '', ex.geomName,
+      p ? p.meta.nScans : '', p ? (ex.mode === 'pole' ? p.pole.counts.length : p.scans.reduce((s, sc) => s + sc.counts.length, 0)) : '',
+      p ? p.lambda.toFixed(5) : '', info
+    ]);
+  }
+  const csvCell = v => {
+    const t = String(v == null ? '' : v);
+    return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const summaryCsv = '\ufeff' + sumRows.map(r => r.map(csvCell).join(',')).join('\n');
+  return { entries, summaryCsv };
+}
+
+/* ============================================================
+ *  交互事件
+ * ============================================================ */
+function initEvents(){
+  const selView = $id('selView'), selCmap = $id('selCmap'), selScale = $id('selScale');
+  const chkFlip = $id('chkFlipQx'), chkCorr = $id('chkCorr');
+  const inpW = $id('inpOffW'), inpT = $id('inpOffT');
+  const cutW = $id('inpCutW'), cutT = $id('inpCutT');
+
+  $id('fileSel').addEventListener('change', e => {
+    const idx = parseInt(e.target.value, 10);
+    if(isFinite(idx)) { try { activateFile(idx); } catch(err){ console.error(err); setError('切换文件失败：' + err.message); } }
+  });
+
+  const host = wrapEl();
+  host.addEventListener('click', e => {
+    const btn = e.target.closest('[data-rsm-act]');
+    if(!btn) return;
+    const act = btn.getAttribute('data-rsm-act');
+    if(act === 'resetPeak') resetToPeak();
+    else if(act === 'report') downloadReport();
+    else if(act === 'dlAngle') downloadCanvas('figAngle', 'RSM_angle_FWHM.png');
+    else if(act === 'cutsCsv') downloadCutsCSV();
+    else if(act === 'peaksCsv') downloadPeaksCSV();
+    else if(act === 'dlQ') downloadCanvas('figQ', 'RSM_Qspace.png');
+    else if(act === 'qCsv') downloadQSpaceCSV();
+    else if(act === 'dlPole') downloadCanvas('figPole', 'PoleFigure.png');
+    else if(act === 'poleCsv') downloadPoleCSV();
+  });
+
+  selView.addEventListener('change', e => {
+    S.viewMode = e.target.value;
+    if(S.gridA){ S.view = computeView(S.gridA); drawEverything(); }
+  });
+  selCmap.addEventListener('change', e => {
+    S.cmap = e.target.value;
+    if(S.gridA) drawEverything();
+  });
+  selScale.addEventListener('change', e => {
+    S.scale = e.target.value;
+    if(S.gridA) drawEverything();
+  });
+  chkFlip.addEventListener('change', e => {
+    S.flipQx = e.target.checked;
+    if(S.gridA) recomputeAll(false);
+  });
+  chkCorr.addEventListener('change', e => {
+    S.useCorr = e.target.checked;
+    S.offsets.omega = parseFloat(inpW.value) || 0;
+    S.offsets.tt = parseFloat(inpT.value) || 0;
+    if(S.gridA) recomputeAll(false);
+  });
+  [inpW, inpT].forEach(el => {
+    el.addEventListener('change', () => {
+      S.offsets.omega = parseFloat(inpW.value) || 0;
+      S.offsets.tt = parseFloat(inpT.value) || 0;
+      if(S.useCorr && S.gridA) recomputeAll(false);
+    });
+  });
+  const onCutInput = () => {
+    if(!S.gridA) return;
+    const w = parseFloat(cutW.value), t = parseFloat(cutT.value);
+    if(isFinite(w)) S.cutW = w;
+    if(isFinite(t)) S.cutT = t;
+    const g = S.gridA;
+    S.cutW = clamp(S.cutW, g.x0, g.x0 + (g.nx - 1) * g.dx);
+    S.cutT = clamp(S.cutT, g.y0, g.y0 + (g.ny - 1) * g.dy);
+    analyzeCuts();
+    syncControls();
+    drawEverything();
+    updateUI();
+  };
+  cutW.addEventListener('change', onCutInput);
+  cutT.addEventListener('change', onCutInput);
+
+  // 点击 / 拖动 2D 图更新切线位置
+  const figA = $id('figAngle');
+  let dragging = false;
+  const handlePointer = e => {
+    if(!S.gridA || !S.layout) return;
+    const rect = figA.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * figA.width / rect.width;
+    const py = (e.clientY - rect.top) * figA.height / rect.height;
+    const R = S.layout.map;
+    if(px < R.x || px > R.x + R.w || py < R.y || py > R.y + R.h) return;
+    const view = S.view;
+    const w = view.w0 + (px - R.x) / R.w * (view.w1 - view.w0);
+    const t = view.t1 - (py - R.y) / R.h * (view.t1 - view.t0);
+    S.cutW = clamp(w, S.gridA.x0, S.gridA.x0 + (S.gridA.nx - 1) * S.gridA.dx);
+    S.cutT = clamp(t, S.gridA.y0, S.gridA.y0 + (S.gridA.ny - 1) * S.gridA.dy);
+    analyzeCuts();
+    syncControls();
+    drawEverything();
+    updateUI();
+  };
+  figA.addEventListener('pointerdown', e => { dragging = true; figA.setPointerCapture && figA.setPointerCapture(e.pointerId); handlePointer(e); });
+  figA.addEventListener('pointermove', e => { if(dragging) handlePointer(e); });
+  figA.addEventListener('pointerup', () => { dragging = false; });
+  figA.addEventListener('pointercancel', () => { dragging = false; });
+}
+
+function resetToPeak(){ if(S.mode !== 'pole') recomputeAll(false); }
+
+initEvents();
+
+/* ============================================================
+ *  对外接口（供 XRD 页签流程调用）
+ * ============================================================ */
+window.RSMApp = {
+  detect, parse, setFiles, clear, describeAll, collectExports
+};
+
+})();
 
 </script>
 
